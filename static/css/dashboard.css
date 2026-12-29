@@ -1,0 +1,303 @@
+:root {
+  --db-navy: #18263a;
+  --db-navy-dark: #101a29;
+  --db-gold: #b88e4a;
+  --db-gold-light: #d5b477;
+  --db-bg: #f4f2ec;
+  --db-surface: #ffffff;
+  --db-border: #e5dfd3;
+  --db-ink: #1f2937;
+  --db-muted: #5a6577;
+  --db-sidebar-width: 260px;
+}
+
+body {
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  background-color: var(--db-bg);
+  color: var(--db-ink);
+  min-height: 100vh;
+}
+
+.font-serif {
+  font-family: "Playfair Display", Georgia, serif;
+}
+
+/* Sidebar */
+.db-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.db-sidebar {
+  width: var(--db-sidebar-width);
+  background: var(--db-navy-dark);
+  color: rgba(255, 255, 255, 0.85);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1030;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.db-brand {
+  padding: 1.25rem 1.25rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  text-decoration: none;
+  color: #fff;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.db-brand-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--db-gold-light), var(--db-gold));
+  color: var(--db-navy-dark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+.db-brand-logo {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  background-color: #fff;
+  padding: 3px;
+  border-radius: 50%;
+  border: 2px solid var(--db-gold-light);
+  flex-shrink: 0;
+}
+
+.db-nav {
+  padding: 1rem 0.75rem;
+  overflow-y: auto;
+  flex-grow: 1;
+}
+
+.db-nav-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.45);
+  padding: 0.75rem 0.75rem 0.35rem;
+  font-weight: 700;
+}
+
+.db-nav-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.6rem 0.85rem;
+  border-radius: 0.6rem;
+  color: rgba(255, 255, 255, 0.78);
+  text-decoration: none;
+  font-size: 0.92rem;
+  font-weight: 500;
+  margin-bottom: 0.15rem;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.db-nav-link:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.db-nav-link.active {
+  background: rgba(184, 142, 74, 0.22);
+  color: var(--db-gold-light);
+  font-weight: 600;
+}
+
+.db-nav-link .bi {
+  font-size: 1.05rem;
+}
+
+.db-sidebar-footer {
+  padding: 0.9rem 0.9rem 1.1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Main Content */
+.db-main {
+  flex-grow: 1;
+  margin-left: var(--db-sidebar-width);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.db-topbar {
+  background: var(--db-surface);
+  border-bottom: 1px solid var(--db-border);
+  padding: 0.85rem 1.5rem;
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+}
+
+.db-content {
+  padding: 1.5rem;
+  flex-grow: 1;
+}
+
+/* Cards & Stats */
+.db-card {
+  background: var(--db-surface);
+  border: 1px solid var(--db-border);
+  border-radius: 0.9rem;
+  box-shadow: 0 6px 20px rgba(16, 26, 41, 0.04);
+}
+
+.db-stat-card {
+  background: var(--db-surface);
+  border: 1px solid var(--db-border);
+  border-radius: 0.9rem;
+  padding: 1.15rem 1.25rem;
+  text-decoration: none;
+  color: inherit;
+  display: block;
+  box-shadow: 0 6px 20px rgba(16, 26, 41, 0.04);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  height: 100%;
+}
+
+.db-stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(16, 26, 41, 0.08);
+  border-color: rgba(184, 142, 74, 0.55);
+  color: inherit;
+}
+
+.db-stat-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+}
+
+.db-icon-gold { background: rgba(184, 142, 74, 0.16); color: #8c6626; }
+.db-icon-navy { background: rgba(24, 38, 58, 0.1); color: var(--db-navy); }
+.db-icon-blue { background: rgba(13, 110, 253, 0.12); color: #0b5ed7; }
+.db-icon-green { background: rgba(25, 135, 84, 0.12); color: #157347; }
+
+/* Buttons */
+.btn-gold {
+  background: var(--db-gold);
+  border-color: var(--db-gold);
+  color: #fff;
+  font-weight: 600;
+}
+
+.btn-gold:hover,
+.btn-gold:focus {
+  background: #9f793a;
+  border-color: #9f793a;
+  color: #fff;
+}
+
+.btn-navy {
+  background: var(--db-navy);
+  border-color: var(--db-navy);
+  color: #fff;
+  font-weight: 600;
+}
+
+.btn-navy:hover,
+.btn-navy:focus {
+  background: #243854;
+  border-color: #243854;
+  color: #fff;
+}
+
+/* Forms */
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--db-gold);
+  box-shadow: 0 0 0 0.2rem rgba(184, 142, 74, 0.22);
+}
+
+/* Tables */
+.db-table thead th {
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--db-muted);
+  background: #faf9f6;
+  border-bottom: 1px solid var(--db-border);
+  font-weight: 700;
+}
+
+.db-table td {
+  vertical-align: middle;
+}
+
+/* Gallery Grid */
+.db-gallery-thumb {
+  width: 100%;
+  height: 175px;
+  object-fit: cover;
+  border-top-left-radius: 0.85rem;
+  border-top-right-radius: 0.85rem;
+  background: var(--db-navy-dark);
+}
+
+/* Login Page */
+.db-login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background:
+    radial-gradient(circle at 20% 25%, rgba(184, 142, 74, 0.24), transparent 46%),
+    linear-gradient(155deg, #101a29 0%, #1c2e47 60%, #142031 100%);
+}
+
+.db-login-card {
+  width: 100%;
+  max-width: 430px;
+  background: #fff;
+  border-radius: 1.1rem;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+.db-login-header {
+  background: var(--db-navy);
+  color: #fff;
+  padding: 2rem 2rem 1.75rem;
+  text-align: center;
+  border-bottom: 3px solid var(--db-gold);
+}
+
+/* Responsive Sidebar */
+.db-offcanvas {
+  background: var(--db-navy-dark);
+  color: rgba(255, 255, 255, 0.85);
+  width: 270px !important;
+}
+
+@media (max-width: 991.98px) {
+  .db-sidebar {
+    display: none;
+  }
+  .db-main {
+    margin-left: 0;
+  }
+  .db-content {
+    padding: 1rem;
+  }
+}

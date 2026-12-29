@@ -1,0 +1,77 @@
+{% extends "dashboard/base.html" %}
+
+{% block content %}
+<div class="db-card overflow-hidden">
+  <div class="p-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 border-bottom">
+    <form method="get" class="d-flex gap-2" style="max-width: 360px; width: 100%;">
+      <input type="search" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Search {{ cfg.title|lower }}...">
+      <button type="submit" class="btn btn-sm btn-outline-secondary">Search</button>
+      {% if q %}
+        <a href="?" class="btn btn-sm btn-link text-muted text-decoration-none">Clear</a>
+      {% endif %}
+    </form>
+    <a href="{{ add_url }}" class="btn btn-gold btn-sm flex-shrink-0">
+      <i class="bi bi-plus-lg me-1"></i>Add {{ cfg.singular }}
+    </a>
+  </div>
+
+  {% if rows %}
+    <div class="table-responsive">
+      <table class="table db-table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>Title / Name</th>
+            <th>Details</th>
+            <th>Status</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ row.primary }}</div>
+                <div class="small text-muted">{{ row.secondary }}</div>
+              </td>
+              <td>
+                <span class="badge bg-light text-dark border">{{ row.badge }}</span>
+                {% if row.extra %}
+                  <span class="badge bg-warning-subtle text-dark ms-1">{{ row.extra }}</span>
+                {% endif %}
+              </td>
+              <td>
+                <span class="badge {% if row.status_ok %}bg-success-subtle text-success{% else %}bg-secondary-subtle text-secondary{% endif %}">
+                  {{ row.status_label }}
+                </span>
+              </td>
+              <td class="text-end text-nowrap">
+                <a href="{{ row.edit_url }}" class="btn btn-sm btn-outline-primary me-1">
+                  <i class="bi bi-pencil"></i> Edit
+                </a>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-danger"
+                  data-bs-toggle="modal"
+                  data-bs-target="#confirmDeleteModal"
+                  data-delete-url="{{ row.delete_url }}"
+                  data-delete-name="{{ row.primary }}"
+                >
+                  <i class="bi bi-trash"></i>
+                </button>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="p-5 text-center text-muted">
+      <i class="bi {{ cfg.icon }} fs-1 d-block mb-2 opacity-50"></i>
+      <p class="mb-3">{% if q %}No results matching "{{ q }}".{% else %}No {{ cfg.title|lower }} added yet.{% endif %}</p>
+      <a href="{{ add_url }}" class="btn btn-gold btn-sm">
+        <i class="bi bi-plus-lg me-1"></i>Add First {{ cfg.singular }}
+      </a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

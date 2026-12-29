@@ -1,0 +1,69 @@
+{% extends "dashboard/base.html" %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="db-card p-4">
+      <div class="d-flex justify-content-between align-items-start gap-3 pb-3 mb-3 border-bottom">
+        <div>
+          <h2 class="h5 fw-bold mb-1">{{ item.subject|default:"General Enquiry" }}</h2>
+          <div class="small text-muted">Received {{ item.created_at|date:"F j, Y \a\t g:i A" }}</div>
+        </div>
+        <a href="{% url 'dashboard-enquiry-list' %}" class="btn btn-sm btn-outline-secondary">
+          <i class="bi bi-arrow-left me-1"></i>Back
+        </a>
+      </div>
+
+      <div class="row g-3 mb-4 small">
+        <div class="col-sm-4">
+          <div class="text-muted">Name</div>
+          <div class="fw-semibold">{{ item.name }}</div>
+        </div>
+        <div class="col-sm-4">
+          <div class="text-muted">Email</div>
+          <div class="fw-semibold">{% if item.email %}<a href="mailto:{{ item.email }}">{{ item.email }}</a>{% else %}—{% endif %}</div>
+        </div>
+        <div class="col-sm-4">
+          <div class="text-muted">Phone</div>
+          <div class="fw-semibold">{% if item.phone %}<a href="tel:{{ item.phone }}">{{ item.phone }}</a>{% else %}—{% endif %}</div>
+        </div>
+      </div>
+
+      <div class="p-3 rounded-3 bg-light border">
+        <div class="small text-muted mb-1 fw-semibold">Message</div>
+        <div style="white-space: pre-line;">{{ item.message }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="db-card p-4">
+      <h3 class="h6 fw-bold mb-3">Update Status &amp; Notes</h3>
+      <form method="post">
+        {% csrf_token %}
+        <div class="mb-3">
+          <label for="{{ form.status.id_for_label }}" class="form-label small fw-semibold">Status</label>
+          {{ form.status }}
+        </div>
+        <div class="mb-3">
+          <label for="{{ form.admin_notes.id_for_label }}" class="form-label small fw-semibold">Internal Admin Notes</label>
+          {{ form.admin_notes }}
+        </div>
+        <button type="submit" class="btn btn-gold w-100 mb-3">
+          <i class="bi bi-check-lg me-1"></i>Save Update
+        </button>
+      </form>
+      <button
+        type="button"
+        class="btn btn-outline-danger btn-sm w-100"
+        data-bs-toggle="modal"
+        data-bs-target="#confirmDeleteModal"
+        data-delete-url="{% url 'dashboard-enquiry-delete' item.pk %}"
+        data-delete-name="enquiry from {{ item.name }}"
+      >
+        <i class="bi bi-trash me-1"></i>Delete Enquiry
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}

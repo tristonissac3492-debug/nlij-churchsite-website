@@ -1,0 +1,163 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ site.church_name|default:"NLIJ Church" }}{% endblock %}</title>
+  <meta name="description" content="{{ site.tagline|default:'Welcome to our church community. Join us for worship, fellowship, prayer, and service.' }}">
+  <meta property="og:title" content="{{ site.church_name|default:'NLIJ Church' }}">
+  <meta property="og:description" content="{{ site.tagline|default:'Join us for worship, fellowship, and prayer.' }}">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Bootstrap 5.3 & Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg navbar-dark fixed-top nlij-navbar" aria-label="Primary navigation">
+    <div class="container">
+      <a class="nlij-brand" href="{% url 'home' %}">
+        {% if site.logo %}
+          <img src="{{ site.logo.url }}" alt="{{ site.church_name }} logo" class="nlij-brand-logo">
+        {% else %}
+          <span class="nlij-brand-mark" aria-hidden="true">
+            <i class="bi bi-brightness-high"></i>
+          </span>
+        {% endif %}
+        <span class="nlij-brand-title">{{ site.church_name|default:"NLIJ Church" }}</span>
+      </a>
+
+      <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
+          <li class="nav-item"><a class="nav-link" href="{% url 'home' %}#about">About</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'home' %}#events">Events</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'home' %}#sermons">Sermons</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'home' %}#ministries">Ministries</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'home' %}#gallery">Gallery</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'home' %}#contact">Contact</a></li>
+          <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
+            <a class="btn btn-gold btn-sm px-3 py-2" href="{% url 'home' %}#connect">
+              <i class="bi bi-heart me-1" aria-hidden="true"></i>Prayer &amp; Visit
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main-content">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Footer -->
+  <footer class="nlij-footer">
+    <div class="container">
+      <div class="row g-4 pb-4 border-bottom border-secondary border-opacity-25">
+        <div class="col-lg-4">
+          <div class="d-flex align-items-center gap-2 mb-3">
+            {% if site.logo %}
+              <img src="{{ site.logo.url }}" alt="{{ site.church_name }} logo" class="nlij-brand-logo">
+            {% else %}
+              <span class="nlij-brand-mark" aria-hidden="true"><i class="bi bi-brightness-high"></i></span>
+            {% endif %}
+            <h5 class="mb-0">{{ site.church_name|default:"NLIJ Church" }}</h5>
+          </div>
+          <p class="small mb-3">
+            {{ site.tagline|default:"A welcoming community gathering in worship, scripture, prayer, and service." }}
+          </p>
+          <div class="d-flex gap-2">
+            {% if site.youtube_url %}
+              <a href="{{ site.youtube_url }}" target="_blank" rel="noopener noreferrer" class="nlij-social-btn" aria-label="YouTube">
+                <i class="bi bi-youtube"></i>
+              </a>
+            {% endif %}
+            {% if site.facebook_url %}
+              <a href="{{ site.facebook_url }}" target="_blank" rel="noopener noreferrer" class="nlij-social-btn" aria-label="Facebook">
+                <i class="bi bi-facebook"></i>
+              </a>
+            {% endif %}
+            {% if site.instagram_url %}
+              <a href="{{ site.instagram_url }}" target="_blank" rel="noopener noreferrer" class="nlij-social-btn" aria-label="Instagram">
+                <i class="bi bi-instagram"></i>
+              </a>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="col-6 col-lg-2">
+          <h5>Explore</h5>
+          <ul class="list-unstyled small d-grid gap-2">
+            <li><a href="{% url 'home' %}#about">About Us</a></li>
+            <li><a href="{% url 'home' %}#events">Events &amp; News</a></li>
+            <li><a href="{% url 'home' %}#sermons">Sermons</a></li>
+            <li><a href="{% url 'home' %}#ministries">Ministries</a></li>
+            <li><a href="{% url 'home' %}#gallery">Gallery</a></li>
+          </ul>
+        </div>
+
+        <div class="col-6 col-lg-3">
+          <h5>Worship Times</h5>
+          {% if site.service_times %}
+            <p class="small mb-0" style="white-space: pre-line;">{{ site.service_times }}</p>
+          {% else %}
+            <p class="small mb-0">
+              Sunday Worship &amp; Fellowship<br>
+              Visit us or contact the church office for current schedules.
+            </p>
+          {% endif %}
+        </div>
+
+        <div class="col-lg-3">
+          <h5>Visit &amp; Contact</h5>
+          <ul class="list-unstyled small d-grid gap-2 mb-0">
+            {% if site.address %}
+              <li class="d-flex gap-2"><i class="bi bi-geo-alt text-warning"></i><span style="white-space: pre-line;">{{ site.address }}</span></li>
+            {% endif %}
+            {% if site.phone %}
+              <li class="d-flex gap-2"><i class="bi bi-telephone text-warning"></i><a href="tel:{{ site.phone }}">{{ site.phone }}</a></li>
+            {% endif %}
+            {% if site.email %}
+              <li class="d-flex gap-2"><i class="bi bi-envelope text-warning"></i><a href="mailto:{{ site.email }}">{{ site.email }}</a></li>
+            {% endif %}
+            {% if not site.address and not site.phone and not site.email %}
+              <li><a href="{% url 'home' %}#connect">Send us an enquiry online</a></li>
+            {% endif %}
+          </ul>
+        </div>
+      </div>
+
+      <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 pt-3 small">
+        <div>&copy; {% now "Y" %} {{ site.church_name|default:"NLIJ Church" }}. All rights reserved.</div>
+        <div class="d-flex align-items-center gap-3">
+          <a href="{% url 'home' %}#connect">Prayer Requests</a>
+          <a href="{% url 'dashboard-home' %}" class="text-white-50"><i class="bi bi-shield-lock me-1"></i>Admin</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Bootstrap JS Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+  <!-- Custom JS -->
+  <script src="{% static 'js/main.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

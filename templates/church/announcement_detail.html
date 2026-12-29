@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}{{ item.title }} — {{ site.church_name|default:"NLIJ Church" }}{% endblock %}
+
+{% block content %}
+<section class="nlij-hero" style="min-height: 36vh; padding: 7rem 0 3.5rem;">
+  <div class="container">
+    <a href="{% url 'home' %}#events" class="btn btn-outline-light-soft btn-sm mb-3">
+      <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to Events &amp; Announcements
+    </a>
+    <div class="mb-2">
+      <span class="badge-soft-gold">{{ item.get_category_display }}</span>
+    </div>
+    <h1 class="display-5 mb-2">{{ item.title }}</h1>
+    <div class="d-flex flex-wrap gap-3 small text-white-50">
+      {% if item.event_date %}
+        <span><i class="bi bi-calendar3 me-1 text-warning"></i>{{ item.event_date|date:"F j, Y" }}</span>
+      {% endif %}
+      {% if item.event_time %}
+        <span><i class="bi bi-clock me-1 text-warning"></i>{{ item.event_time|time:"g:i A" }}</span>
+      {% endif %}
+      {% if item.location %}
+        <span><i class="bi bi-geo-alt me-1 text-warning"></i>{{ item.location }}</span>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="nlij-section">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-9">
+        <article class="nlij-card p-4 p-md-5">
+          {% if item.image %}
+            <img src="{{ item.image.url }}" alt="{{ item.title }}" class="img-fluid rounded-4 mb-4 d-block mx-auto" style="max-height: 760px; width: auto; max-width: 100%;">
+          {% endif %}
+          {% if item.summary %}
+            <p class="lead fw-medium mb-4" style="color: var(--nlij-navy);">{{ item.summary }}</p>
+          {% endif %}
+          <div class="text-muted" style="white-space: pre-line;">{{ item.content }}</div>
+
+          <div class="mt-5 pt-4 border-top d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <a href="{% url 'home' %}#events" class="btn btn-navy btn-sm">
+              <i class="bi bi-arrow-left me-1"></i>All Events
+            </a>
+            <a href="{% url 'home' %}#connect" class="btn btn-gold btn-sm">
+              <i class="bi bi-chat-heart me-1"></i>Have a Question? Contact Us
+            </a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

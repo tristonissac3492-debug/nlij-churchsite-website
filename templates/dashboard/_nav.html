@@ -1,0 +1,60 @@
+<div class="db-nav">
+  <div class="db-nav-label">Overview</div>
+  <a href="{% url 'dashboard-home' %}" class="db-nav-link {% if active_nav == 'overview' %}active{% endif %}">
+    <span><i class="bi bi-grid-1x2 me-2"></i>Dashboard</span>
+  </a>
+
+  <div class="db-nav-label">Inbox</div>
+  <a href="{% url 'dashboard-enquiry-list' %}" class="db-nav-link {% if active_nav == 'enquiries' %}active{% endif %}">
+    <span><i class="bi bi-envelope me-2"></i>Enquiries</span>
+    {% if new_enquiries_count %}
+      <span class="badge rounded-pill bg-warning text-dark">{{ new_enquiries_count }}</span>
+    {% endif %}
+  </a>
+  <a href="{% url 'dashboard-prayer-list' %}" class="db-nav-link {% if active_nav == 'prayers' %}active{% endif %}">
+    <span><i class="bi bi-heart me-2"></i>Prayer Requests</span>
+    {% if new_prayers_count %}
+      <span class="badge rounded-pill bg-warning text-dark">{{ new_prayers_count }}</span>
+    {% endif %}
+  </a>
+
+  <div class="db-nav-label">Church Content</div>
+  <a href="{% url 'dashboard-announcement-list' %}" class="db-nav-link {% if active_nav == 'announcements' %}active{% endif %}">
+    <span><i class="bi bi-megaphone me-2"></i>Events &amp; News</span>
+  </a>
+  <a href="{% url 'dashboard-sermon-list' %}" class="db-nav-link {% if active_nav == 'sermons' %}active{% endif %}">
+    <span><i class="bi bi-mic me-2"></i>Sermons</span>
+  </a>
+  <a href="{% url 'dashboard-ministry-list' %}" class="db-nav-link {% if active_nav == 'ministries' %}active{% endif %}">
+    <span><i class="bi bi-people me-2"></i>Ministries</span>
+  </a>
+  <a href="{% url 'dashboard-leader-list' %}" class="db-nav-link {% if active_nav == 'leaders' %}active{% endif %}">
+    <span><i class="bi bi-person-badge me-2"></i>Leaders</span>
+  </a>
+  <a href="{% url 'dashboard-gallery-list' %}" class="db-nav-link {% if active_nav == 'gallery' %}active{% endif %}">
+    <span><i class="bi bi-images me-2"></i>Gallery</span>
+  </a>
+
+  <div class="db-nav-label">Configuration</div>
+  <a href="{% url 'dashboard-site-settings' %}" class="db-nav-link {% if active_nav == 'settings' %}active{% endif %}">
+    <span><i class="bi bi-sliders me-2"></i>Site Settings</span>
+  </a>
+  <a href="{% url 'home' %}" target="_blank" rel="noopener noreferrer" class="db-nav-link">
+    <span><i class="bi bi-box-arrow-up-right me-2"></i>View Live Site</span>
+  </a>
+</div>
+
+<div class="db-sidebar-footer">
+  <div class="d-flex align-items-center justify-content-between gap-2">
+    <div class="small text-white-50 text-truncate">
+      <i class="bi bi-person-circle me-1 text-warning"></i>
+      <span class="text-white fw-semibold">{{ request.user.username }}</span>
+    </div>
+    <form method="post" action="{% url 'dashboard-logout' %}" class="m-0">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-sm btn-outline-light py-1 px-2" title="Sign out">
+        <i class="bi bi-box-arrow-right"></i>
+      </button>
+    </form>
+  </div>
+</div>

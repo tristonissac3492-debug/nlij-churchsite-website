@@ -1,0 +1,76 @@
+{% extends "dashboard/base.html" %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="db-card p-4">
+      <div class="d-flex justify-content-between align-items-start gap-3 pb-3 mb-3 border-bottom">
+        <div>
+          <h2 class="h5 fw-bold mb-1">
+            {% if item.is_anonymous or not item.name %}<i class="bi bi-incognito me-1 text-muted"></i>Anonymous Prayer Request{% else %}Prayer Request from {{ sender }}{% endif %}
+          </h2>
+          <div class="small text-muted">
+            Received {{ item.created_at|date:"F j, Y \a\t g:i A" }}
+            {% if item.is_confidential %} · <span class="badge bg-dark-subtle text-dark">Confidential</span>{% endif %}
+          </div>
+        </div>
+        <a href="{% url 'dashboard-prayer-list' %}" class="btn btn-sm btn-outline-secondary">
+          <i class="bi bi-arrow-left me-1"></i>Back
+        </a>
+      </div>
+
+      {% if not item.is_anonymous %}
+        <div class="row g-3 mb-4 small">
+          <div class="col-sm-4">
+            <div class="text-muted">Name</div>
+            <div class="fw-semibold">{{ item.name|default:"—" }}</div>
+          </div>
+          <div class="col-sm-4">
+            <div class="text-muted">Email</div>
+            <div class="fw-semibold">{% if item.email %}<a href="mailto:{{ item.email }}">{{ item.email }}</a>{% else %}—{% endif %}</div>
+          </div>
+          <div class="col-sm-4">
+            <div class="text-muted">Phone</div>
+            <div class="fw-semibold">{% if item.phone %}<a href="tel:{{ item.phone }}">{{ item.phone }}</a>{% else %}—{% endif %}</div>
+          </div>
+        </div>
+      {% endif %}
+
+      <div class="p-3 rounded-3 bg-light border">
+        <div class="small text-muted mb-1 fw-semibold">Prayer Request</div>
+        <div style="white-space: pre-line;">{{ item.request_text }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="db-card p-4">
+      <h3 class="h6 fw-bold mb-3">Update Status &amp; Notes</h3>
+      <form method="post">
+        {% csrf_token %}
+        <div class="mb-3">
+          <label for="{{ form.status.id_for_label }}" class="form-label small fw-semibold">Status</label>
+          {{ form.status }}
+        </div>
+        <div class="mb-3">
+          <label for="{{ form.admin_notes.id_for_label }}" class="form-label small fw-semibold">Internal Pastoral Notes</label>
+          {{ form.admin_notes }}
+        </div>
+        <button type="submit" class="btn btn-gold w-100 mb-3">
+          <i class="bi bi-check-lg me-1"></i>Save Update
+        </button>
+      </form>
+      <button
+        type="button"
+        class="btn btn-outline-danger btn-sm w-100"
+        data-bs-toggle="modal"
+        data-bs-target="#confirmDeleteModal"
+        data-delete-url="{% url 'dashboard-prayer-delete' item.pk %}"
+        data-delete-name="this prayer request"
+      >
+        <i class="bi bi-trash me-1"></i>Delete Prayer Request
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}

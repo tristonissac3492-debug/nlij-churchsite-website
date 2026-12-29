@@ -1,0 +1,73 @@
+{% extends "dashboard/base.html" %}
+
+{% block content %}
+<div class="db-card overflow-hidden">
+  <div class="p-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 border-bottom">
+    <div class="d-flex flex-wrap gap-1">
+      <a href="{% url 'dashboard-enquiry-list' %}" class="btn btn-sm {% if not status_filter %}btn-navy{% else %}btn-outline-secondary{% endif %}">All</a>
+      {% for value, label in status_choices %}
+        <a href="?status={{ value }}" class="btn btn-sm {% if status_filter == value %}btn-navy{% else %}btn-outline-secondary{% endif %}">{{ label }}</a>
+      {% endfor %}
+    </div>
+    <form method="get" class="d-flex gap-2" style="max-width: 300px; width: 100%;">
+      {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
+      <input type="search" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Search enquiries...">
+      <button type="submit" class="btn btn-sm btn-outline-secondary">Search</button>
+    </form>
+  </div>
+
+  {% if enquiries %}
+    <div class="table-responsive">
+      <table class="table db-table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>Sender</th>
+            <th>Subject &amp; Message</th>
+            <th>Status</th>
+            <th>Received</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in enquiries %}
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ item.name }}</div>
+                <div class="small text-muted">{{ item.email|default:item.phone }}</div>
+              </td>
+              <td style="max-width: 320px;">
+                <div class="fw-semibold text-truncate">{{ item.subject|default:"General Enquiry" }}</div>
+                <div class="small text-muted text-truncate">{{ item.message }}</div>
+              </td>
+              <td>
+                <span class="badge {% if item.status == 'new' %}bg-warning text-dark{% elif item.status == 'replied' %}bg-success{% elif item.status == 'read' %}bg-info text-dark{% else %}bg-secondary{% endif %}">
+                  {{ item.get_status_display }}
+                </span>
+              </td>
+              <td class="small text-muted text-nowrap">{{ item.created_at|date:"M j, Y g:i A" }}</td>
+              <td class="text-end text-nowrap">
+                <a href="{% url 'dashboard-enquiry-detail' item.pk %}" class="btn btn-sm btn-outline-primary me-1">View</a>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-danger"
+                  data-bs-toggle="modal"
+                  data-bs-target="#confirmDeleteModal"
+                  data-delete-url="{% url 'dashboard-enquiry-delete' item.pk %}"
+                  data-delete-name="enquiry from {{ item.name }}"
+                >
+                  <i class="bi bi-trash"></i>
+                </button>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="p-5 text-center text-muted">
+      <i class="bi bi-envelope-open fs-1 d-block mb-2 opacity-50"></i>
+      No enquiries found.
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

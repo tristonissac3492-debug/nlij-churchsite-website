@@ -1,0 +1,736 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ site.church_name|default:"NLIJ Church" }} — Welcome Home{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="nlij-hero" aria-label="Welcome banner">
+  {% if site.hero_image %}
+    <img src="{{ site.hero_image.url }}" alt="{{ site.church_name }} sanctuary" class="nlij-hero-photo">
+    <div class="nlij-hero-overlay" aria-hidden="true"></div>
+  {% endif %}
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-7">
+        <div class="nlij-eyebrow mb-3">
+          <i class="bi bi-stars" aria-hidden="true"></i>
+          <span>Welcome to {{ site.church_name|default:"NLIJ Church" }}</span>
+        </div>
+        <h1 class="mb-3">
+          A Place of Faith, Unity &amp; Future
+        </h1>
+        <p class="nlij-hero-lead mb-4">
+          {{ site.tagline|default:"Whether you are exploring faith for the first time or looking for a church family, you are warmly welcome to worship, grow, and serve with us." }}
+        </p>
+        <div class="d-flex flex-wrap gap-3">
+          <a href="#contact" class="btn btn-gold">
+            <i class="bi bi-calendar-check me-2" aria-hidden="true"></i>Plan Your Visit
+          </a>
+          {% if site.livestream_url %}
+            <a href="{{ site.livestream_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-light-soft">
+              <i class="bi bi-play-circle me-2" aria-hidden="true"></i>Watch Live
+            </a>
+          {% else %}
+            <a href="#sermons" class="btn btn-outline-light-soft">
+              <i class="bi bi-play-circle me-2" aria-hidden="true"></i>Latest Sermons
+            </a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="nlij-hero-portrait-wrap">
+          <div class="nlij-hero-portrait-glow" aria-hidden="true"></div>
+          <img
+            src="{% static 'img/hero-pastor.jpg' %}"
+            alt="Preaching at {{ site.church_name|default:'New Life in Jesus Ministries' }}"
+            class="nlij-hero-portrait"
+          >
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Floating Quick Info Strip -->
+<section class="nlij-info-strip" aria-label="Quick church details">
+  <div class="container">
+    <div class="nlij-info-box">
+      <div class="row g-4">
+        <div class="col-md-4">
+          <div class="nlij-info-item">
+            <span class="nlij-icon-circle" aria-hidden="true"><i class="bi bi-clock"></i></span>
+            <div>
+              <h3 class="h6 mb-1 fw-bold font-sans" style="font-family: inherit;">Service Times</h3>
+              <p class="small text-muted mb-0" style="white-space: pre-line;">{{ site.service_times|default:"Contact us for weekly service schedules." }}</p>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="nlij-info-item">
+            <span class="nlij-icon-circle" aria-hidden="true"><i class="bi bi-geo-alt"></i></span>
+            <div>
+              <h3 class="h6 mb-1 fw-bold font-sans" style="font-family: inherit;">Our Location</h3>
+              <p class="small text-muted mb-0" style="white-space: pre-line;">{{ site.address|default:"Visit us in person — directions & map below." }}</p>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="nlij-info-item">
+            <span class="nlij-icon-circle" aria-hidden="true"><i class="bi bi-heart-pulse"></i></span>
+            <div>
+              <h3 class="h6 mb-1 fw-bold font-sans" style="font-family: inherit;">We Pray With You</h3>
+              <p class="small text-muted mb-0">
+                <a href="#connect" class="text-decoration-none fw-semibold" style="color: var(--nlij-gold);">Share a confidential prayer request &rarr;</a>
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- About Section -->
+<section id="about" class="nlij-section">
+  <div class="container">
+    <div class="row align-items-center g-5 nlij-reveal">
+      <div class="col-lg-5">
+        <div class="nlij-eyebrow nlij-eyebrow-dark mb-2">About Our Church</div>
+        <h2 class="display-6 fw-bold mb-0">Rooted in Grace, Open to All</h2>
+        <div class="nlij-divider"></div>
+        <p class="text-muted mb-4" style="white-space: pre-line;">
+          {{ site.about_text|default:"We are a fellowship of believers committed to loving God, studying His Word, caring for families, and serving our local community with compassion and humility." }}
+        </p>
+        <a href="#ministries" class="btn btn-navy">
+          <i class="bi bi-people me-2" aria-hidden="true"></i>Explore Ministries
+        </a>
+      </div>
+
+      <div class="col-lg-7">
+        <div class="nlij-card p-4 p-md-5">
+          <ul class="nav nav-pills nlij-about-tabs gap-2 mb-4" id="aboutTab" role="tablist">
+            <li class="nav-item" role="presentation">
+              <button class="nav-link active" id="mission-tab" data-bs-toggle="pill" data-bs-target="#mission-pane" type="button" role="tab" aria-controls="mission-pane" aria-selected="true">
+                <i class="bi bi-compass me-1" aria-hidden="true"></i>Mission
+              </button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" id="vision-tab" data-bs-toggle="pill" data-bs-target="#vision-pane" type="button" role="tab" aria-controls="vision-pane" aria-selected="false">
+                <i class="bi bi-eye me-1" aria-hidden="true"></i>Vision
+              </button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" id="faith-tab" data-bs-toggle="pill" data-bs-target="#faith-pane" type="button" role="tab" aria-controls="faith-pane" aria-selected="false">
+                <i class="bi bi-book me-1" aria-hidden="true"></i>What We Believe
+              </button>
+            </li>
+          </ul>
+          <div class="tab-content" id="aboutTabContent">
+            <div class="tab-pane fade show active" id="mission-pane" role="tabpanel" aria-labelledby="mission-tab" tabindex="0">
+              <h3 class="h4 mb-2">Our Mission</h3>
+              <p class="text-muted mb-0" style="white-space: pre-line;">{{ site.mission|default:"To share the love and hope of Jesus Christ, nurture spiritual growth through worship and scripture, and support every member and neighbor in prayer and practical care." }}</p>
+            </div>
+            <div class="tab-pane fade" id="vision-pane" role="tabpanel" aria-labelledby="vision-tab" tabindex="0">
+              <h3 class="h4 mb-2">Our Vision</h3>
+              <p class="text-muted mb-0" style="white-space: pre-line;">{{ site.vision|default:"To be a welcoming, Christ-centered community where generations gather in unity, discover their purpose, and shine as a light to the city." }}</p>
+            </div>
+            <div class="tab-pane fade" id="faith-pane" role="tabpanel" aria-labelledby="faith-tab" tabindex="0">
+              <h3 class="h4 mb-2">Statement of Faith</h3>
+              <p class="text-muted mb-0" style="white-space: pre-line;">{{ site.statement_of_faith|default:"We hold to the authority of Scripture, salvation by grace through faith, the power of prayer, and the calling to love God and love our neighbors." }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Events & Announcements Section -->
+<section id="events" class="nlij-section nlij-section-cream">
+  <div class="container">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4 nlij-reveal">
+      <div>
+        <div class="nlij-eyebrow nlij-eyebrow-dark mb-2">Stay Updated</div>
+        <h2 class="display-6 fw-bold mb-0">Events &amp; Announcements</h2>
+        <div class="nlij-divider mb-0"></div>
+      </div>
+      {% if announcements %}
+      <div class="d-flex flex-wrap gap-2" role="group" aria-label="Filter announcements">
+        <button type="button" class="nlij-filter-btn active" data-filter-btn="all" aria-pressed="true">All</button>
+        <button type="button" class="nlij-filter-btn" data-filter-btn="event" aria-pressed="false">Events</button>
+        <button type="button" class="nlij-filter-btn" data-filter-btn="announcement" aria-pressed="false">Announcements</button>
+        <button type="button" class="nlij-filter-btn" data-filter-btn="special_service" aria-pressed="false">Special Services</button>
+      </div>
+      {% endif %}
+    </div>
+
+    {% if announcements %}
+      <div class="row g-4 justify-content-center">
+        {% for item in announcements %}
+          <div class="col-md-6 col-lg-4" data-category="{{ item.category }}">
+            <article class="nlij-card d-flex flex-column">
+              {% if item.image %}
+                <img src="{{ item.image.url }}" alt="{{ item.title }}" class="nlij-event-poster">
+              {% else %}
+                <div class="nlij-card-img-placeholder" aria-hidden="true">
+                  <i class="bi {% if item.category == 'event' %}bi-calendar-event{% elif item.category == 'special_service' %}bi-stars{% else %}bi-megaphone{% endif %}"></i>
+                </div>
+              {% endif %}
+              <div class="p-4 d-flex flex-column flex-grow-1">
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                  <span class="{% if item.is_featured %}badge-soft-gold{% else %}badge-soft-navy{% endif %}">
+                    {{ item.get_category_display }}
+                  </span>
+                  {% if item.event_date %}
+                    <small class="text-muted fw-semibold">
+                      <i class="bi bi-calendar3 me-1" aria-hidden="true"></i>{{ item.event_date|date:"M j, Y" }}
+                    </small>
+                  {% endif %}
+                </div>
+                <h3 class="h5 mb-2">{{ item.title }}</h3>
+                <p class="small text-muted flex-grow-1 mb-3">
+                  {{ item.summary|default:item.content|truncatechars:120 }}
+                </p>
+                {% if item.location or item.event_time %}
+                  <div class="small text-muted mb-3 d-flex flex-wrap gap-3">
+                    {% if item.event_time %}<span><i class="bi bi-clock me-1"></i>{{ item.event_time|time:"g:i A" }}</span>{% endif %}
+                    {% if item.location %}<span><i class="bi bi-geo-alt me-1"></i>{{ item.location }}</span>{% endif %}
+                  </div>
+                {% endif %}
+                <a href="{% url 'announcement-detail-page' item.pk %}" class="fw-semibold text-decoration-none small mt-auto" style="color: var(--nlij-gold);">
+                  Read details <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+                </a>
+              </div>
+            </article>
+          </div>
+        {% endfor %}
+      </div>
+      <div id="events-filter-empty" class="nlij-empty mt-4 d-none">
+        <i class="bi bi-calendar-x fs-3 d-block mb-2"></i>
+        No items found in this category yet.
+      </div>
+    {% else %}
+      <div class="nlij-empty nlij-reveal">
+        <i class="bi bi-calendar-heart fs-2 d-block mb-2" style="color: var(--nlij-gold);"></i>
+        <h3 class="h5 mb-1">Upcoming Events Coming Soon</h3>
+        <p class="small mb-0">Check back shortly for church announcements, special services, and fellowship gatherings.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- Sermons & Media Section -->
+<section id="sermons" class="nlij-section nlij-section-navy">
+  <div class="container">
+    <div class="text-center mb-5 nlij-reveal">
+      <div class="nlij-eyebrow justify-content-center mb-2">Word &amp; Worship</div>
+      <h2 class="display-6 fw-bold mb-0">Latest Sermons &amp; Notes</h2>
+      <div class="nlij-divider center"></div>
+     
+    </div>
+
+    {% if sermons %}
+      {% with latest=sermons.0 %}
+        {% if latest.youtube_embed_url %}
+          <div class="row justify-content-center mb-5 nlij-reveal">
+            <div class="col-lg-9">
+              <div class="p-3 p-md-4 rounded-4" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(213,180,119,0.32);">
+                <div class="nlij-video-box mb-3">
+                  <button
+                    type="button"
+                    class="nlij-video-facade"
+                    data-youtube-embed="{{ latest.youtube_embed_url }}"
+                    data-youtube-title="{{ latest.title }}"
+                    aria-label="Play {{ latest.title }}"
+                  >
+                    <img src="{{ latest.youtube_thumbnail_url }}" alt="{{ latest.title }} thumbnail" loading="lazy">
+                    <span class="nlij-play-btn" aria-hidden="true"><i class="bi bi-play-fill"></i></span>
+                  </button>
+                </div>
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                  <div>
+                    <div class="small text-warning fw-semibold mb-1">
+                      <i class="bi bi-broadcast me-1"></i>Latest Message · {{ latest.date|date:"M j, Y" }}
+                      {% if latest.scripture_reference %} · {{ latest.scripture_reference }}{% endif %}
+                    </div>
+                    <h3 class="h4 text-white mb-1">{{ latest.title }}</h3>
+                    <div class="small text-white-50"><i class="bi bi-person me-1"></i>{{ latest.speaker }}</div>
+                  </div>
+                  <div class="d-flex flex-wrap gap-2">
+                    <a href="{{ latest.video_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-gold btn-sm">
+                      <i class="bi bi-youtube me-1"></i>Watch on YouTube
+                    </a>
+                    {% if latest.audio_url %}
+                      <a href="{{ latest.audio_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-light-soft btn-sm">
+                        <i class="bi bi-headphones me-1"></i>Listen
+                      </a>
+                    {% endif %}
+                    {% if latest.notes_pdf %}
+                      <a href="{{ latest.notes_pdf.url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-light-soft btn-sm">
+                        <i class="bi bi-file-earmark-pdf me-1"></i>Notes
+                      </a>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      {% with latest=sermons.0 %}
+      {% if sermons|length > 1 or not latest.youtube_embed_url %}
+      <div class="row g-4 justify-content-center">
+        {% for sermon in sermons %}
+          {% if not forloop.first or not latest.youtube_embed_url %}
+          <div class="col-md-6 col-lg-4">
+            <article class="p-3 p-md-4 h-100 d-flex flex-column rounded-4" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14);">
+              {% if sermon.youtube_embed_url %}
+                <div class="nlij-video-box mb-3">
+                  <button
+                    type="button"
+                    class="nlij-video-facade"
+                    data-youtube-embed="{{ sermon.youtube_embed_url }}"
+                    data-youtube-title="{{ sermon.title }}"
+                    aria-label="Play {{ sermon.title }}"
+                  >
+                    <img src="{{ sermon.youtube_thumbnail_url }}" alt="{{ sermon.title }} thumbnail" loading="lazy">
+                    <span class="nlij-play-btn" style="width: 54px; height: 54px; font-size: 1.55rem;" aria-hidden="true"><i class="bi bi-play-fill"></i></span>
+                  </button>
+                </div>
+              {% endif %}
+              <div class="d-flex justify-content-between align-items-center mb-2 small text-white-50">
+                <span><i class="bi bi-calendar3 me-1"></i>{{ sermon.date|date:"M j, Y" }}</span>
+                {% if sermon.scripture_reference %}
+                  <span class="text-warning">{{ sermon.scripture_reference }}</span>
+                {% endif %}
+              </div>
+              <h3 class="h5 text-white mb-1">{{ sermon.title }}</h3>
+              <p class="small text-warning mb-2"><i class="bi bi-person me-1"></i>{{ sermon.speaker }}</p>
+              {% if sermon.description %}
+                <p class="small text-white-50 flex-grow-1 mb-3">{{ sermon.description|truncatechars:120 }}</p>
+              {% else %}
+                <div class="flex-grow-1"></div>
+              {% endif %}
+              <div class="d-flex flex-wrap gap-2 mt-auto">
+                {% if sermon.video_url %}
+                  <a href="{{ sermon.video_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-gold btn-sm">
+                    <i class="bi bi-youtube me-1"></i>YouTube
+                  </a>
+                {% endif %}
+                {% if sermon.audio_url %}
+                  <a href="{{ sermon.audio_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-light-soft btn-sm">
+                    <i class="bi bi-headphones me-1"></i>Listen
+                  </a>
+                {% endif %}
+                {% if sermon.notes_pdf %}
+                  <a href="{{ sermon.notes_pdf.url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-light-soft btn-sm">
+                    <i class="bi bi-file-earmark-pdf me-1"></i>Notes
+                  </a>
+                {% endif %}
+              </div>
+            </article>
+          </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% endwith %}
+      {% if site.youtube_url %}
+        <div class="text-center mt-4">
+          <a href="{{ site.youtube_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-light-soft btn-sm">
+            <i class="bi bi-youtube me-2 text-danger"></i>View All Videos on YouTube
+          </a>
+        </div>
+      {% endif %}
+    {% else %}
+      <div class="text-center p-5 rounded-4" style="background: rgba(255,255,255,0.05); border: 1px dashed rgba(255,255,255,0.22);">
+        <i class="bi bi-youtube fs-1 text-warning d-block mb-2"></i>
+        <h3 class="h5 text-white mb-2">YouTube Sermons Coming Soon</h3>
+        <p class="small text-white-50 mb-3">Paste any YouTube video or livestream link in <strong>Dashboard &rarr; Sermons</strong> and it will play right here on the page.</p>
+        {% if site.youtube_url %}
+          <a href="{{ site.youtube_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-gold btn-sm">
+            <i class="bi bi-youtube me-1"></i>Visit Our YouTube Channel
+          </a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- Ministries Section -->
+<section id="ministries" class="nlij-section">
+  <div class="container">
+    <div class="text-center mb-5 nlij-reveal">
+      <div class="nlij-eyebrow nlij-eyebrow-dark justify-content-center mb-2">Get Involved</div>
+      <h2 class="display-6 fw-bold mb-0">Ministries &amp; Fellowship</h2>
+      <div class="nlij-divider center"></div>
+      <p class="text-muted mx-auto" style="max-width: 580px;">
+        Find a place to connect, grow in faith, and serve alongside people of every generation.
+      </p>
+    </div>
+
+    {% if ministries %}
+      <div class="row g-4">
+        {% for ministry in ministries %}
+          <div class="col-md-6 col-lg-4">
+            <article class="nlij-card d-flex flex-column">
+              {% if ministry.image %}
+                <img src="{{ ministry.image.url }}" alt="{{ ministry.name }}" class="nlij-card-img">
+              {% endif %}
+              <div class="p-4 d-flex flex-column flex-grow-1">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                  <span class="nlij-icon-circle" aria-hidden="true"><i class="bi bi-people-fill"></i></span>
+                  <h3 class="h5 mb-0">{{ ministry.name }}</h3>
+                </div>
+                <p class="small text-muted flex-grow-1 mb-3">{{ ministry.description }}</p>
+                {% if ministry.leader_name or ministry.meeting_schedule %}
+                  <div class="pt-3 border-top small text-muted d-grid gap-1">
+                    {% if ministry.leader_name %}<span><i class="bi bi-person me-2"></i>Led by <strong>{{ ministry.leader_name }}</strong></span>{% endif %}
+                    {% if ministry.meeting_schedule %}<span><i class="bi bi-clock me-2"></i>{{ ministry.meeting_schedule }}</span>{% endif %}
+                  </div>
+                {% endif %}
+              </div>
+            </article>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="nlij-empty nlij-reveal">
+        <i class="bi bi-people fs-2 d-block mb-2" style="color: var(--nlij-gold);"></i>
+        <h3 class="h5 mb-1">Ministry Directory Coming Soon</h3>
+        <p class="small mb-0">Interested in volunteering with youth, music, children, or outreach? <a href="#connect" style="color: var(--nlij-gold);">Send us an enquiry</a>.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- Leadership Section (shown cleanly when leaders exist) -->
+{% if leaders %}
+<section id="leaders" class="nlij-section nlij-section-cream">
+  <div class="container">
+    <div class="text-center mb-5 nlij-reveal">
+      <div class="nlij-eyebrow nlij-eyebrow-dark justify-content-center mb-2">Shepherds &amp; Servants</div>
+      <h2 class="display-6 fw-bold mb-0">Our Leadership Team</h2>
+      <div class="nlij-divider center"></div>
+    </div>
+    <div class="row g-4 justify-content-center">
+      {% for leader in leaders %}
+        <div class="col-md-6 col-lg-4">
+          <article class="nlij-card p-4 text-center">
+            <div class="mb-3">
+              {% if leader.photo %}
+                <img src="{{ leader.photo.url }}" alt="{{ leader.name }}" class="nlij-avatar">
+              {% else %}
+                <span class="nlij-avatar-initials" aria-hidden="true">{{ leader.name|slice:":1"|upper }}</span>
+              {% endif %}
+            </div>
+            <h3 class="h5 mb-1">{{ leader.name }}</h3>
+            <p class="small fw-semibold mb-3" style="color: var(--nlij-gold);">{{ leader.role }}</p>
+            {% if leader.bio %}
+              <p class="small text-muted mb-0">{{ leader.bio }}</p>
+            {% endif %}
+          </article>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- Gallery Section -->
+<section id="gallery" class="nlij-section {% if not leaders %}nlij-section-cream{% endif %}">
+  <div class="container">
+    <div class="text-center mb-5 nlij-reveal">
+      <div class="nlij-eyebrow nlij-eyebrow-dark justify-content-center mb-2">Life Together</div>
+      <h2 class="display-6 fw-bold mb-0">Photo Gallery</h2>
+      <div class="nlij-divider center"></div>
+    </div>
+
+    {% if gallery_images %}
+      <div class="row g-3">
+        {% for photo in gallery_images %}
+          <div class="col-6 col-md-4 col-lg-3">
+            <div
+              class="nlij-gallery-item"
+              role="button"
+              tabindex="0"
+              aria-label="View {{ photo.title }}"
+              data-gallery-index="{{ forloop.counter0 }}"
+              data-image-src="{{ photo.image.url }}"
+              data-image-title="{{ photo.title }}"
+              data-image-caption="{{ photo.caption|default:photo.event_name }}"
+            >
+              <img src="{{ photo.image.url }}" alt="{{ photo.title }}" loading="lazy">
+              <div class="nlij-gallery-caption">
+                <div class="fw-semibold text-truncate">{{ photo.title }}</div>
+                {% if photo.event_name %}<div class="small text-white-50 text-truncate">{{ photo.event_name }}</div>{% endif %}
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="nlij-empty nlij-reveal">
+        <i class="bi bi-images fs-2 d-block mb-2" style="color: var(--nlij-gold);"></i>
+        <h3 class="h5 mb-1">Moments of Fellowship</h3>
+        <p class="small mb-0">Photos uploaded by the church admin will be displayed here in a lightbox gallery.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- Connect: Enquiry & Prayer Request Forms -->
+<section id="connect" class="nlij-section {% if leaders %}nlij-section-cream{% endif %}">
+  <div class="container">
+    <div class="row g-5 align-items-start">
+      <div class="col-lg-5 nlij-reveal">
+        <div class="nlij-eyebrow nlij-eyebrow-dark mb-2">We Are Here For You</div>
+        <h2 class="display-6 fw-bold mb-0">Enquiries &amp; Prayer Requests</h2>
+        <div class="nlij-divider"></div>
+        <p class="text-muted mb-4">
+          Have a question about our services, events, or ministries? Or need someone to stand with you in prayer? Send a message below—every submission goes privately to our church admin team.
+        </p>
+
+        <div class="d-grid gap-3 mb-4">
+          <div class="d-flex gap-3 align-items-start">
+            <span class="nlij-icon-circle" aria-hidden="true"><i class="bi bi-shield-lock"></i></span>
+            <div>
+              <h3 class="h6 mb-1 fw-bold" style="font-family: inherit;">Private &amp; Confidential</h3>
+              <p class="small text-muted mb-0">Enquiries and prayer requests are never shown publicly—only authorized church admins can read them.</p>
+            </div>
+          </div>
+          <div class="d-flex gap-3 align-items-start">
+            <span class="nlij-icon-circle" aria-hidden="true"><i class="bi bi-incognito"></i></span>
+            <div>
+              <h3 class="h6 mb-1 fw-bold" style="font-family: inherit;">Anonymous Prayer Option</h3>
+              <p class="small text-muted mb-0">You can share a prayer request without entering your name, email, or phone number.</p>
+            </div>
+          </div>
+        </div>
+
+        {% if site.donation_url or site.donation_instructions %}
+          <div class="p-4 rounded-4 bg-white border" style="border-color: var(--nlij-border) !important;">
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <i class="bi bi-gift text-warning fs-5" aria-hidden="true"></i>
+              <h3 class="h5 mb-0">Giving &amp; Offerings</h3>
+            </div>
+            {% if site.donation_instructions %}
+              <p class="small text-muted mb-3" style="white-space: pre-line;">{{ site.donation_instructions }}</p>
+            {% endif %}
+            {% if site.donation_url %}
+              <a href="{{ site.donation_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-gold btn-sm">
+                <i class="bi bi-heart-fill me-1" aria-hidden="true"></i>Give Online
+              </a>
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="col-lg-7">
+        <div class="nlij-form-card">
+          <ul class="nav nav-pills nlij-tabs gap-2 mb-4 bg-light p-1 rounded-pill d-inline-flex" id="connectTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+              <button class="nav-link active" id="prayer-tab" data-bs-toggle="pill" data-bs-target="#prayer-pane" type="button" role="tab" aria-controls="prayer-pane" aria-selected="true">
+                <i class="bi bi-heart me-1" aria-hidden="true"></i>Prayer Request
+              </button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" id="enquiry-tab" data-bs-toggle="pill" data-bs-target="#enquiry-pane" type="button" role="tab" aria-controls="enquiry-pane" aria-selected="false">
+                <i class="bi bi-envelope me-1" aria-hidden="true"></i>General Enquiry
+              </button>
+            </li>
+          </ul>
+
+          <div class="tab-content" id="connectTabsContent">
+            <!-- Prayer Request Form -->
+            <div class="tab-pane fade show active" id="prayer-pane" role="tabpanel" aria-labelledby="prayer-tab" tabindex="0">
+              <div id="prayerFeedback" aria-live="polite"></div>
+              <form id="prayerForm" action="{% url 'submit-prayer-request' %}" method="post" novalidate>
+                {% csrf_token %}
+                <div class="nlij-honeypot" aria-hidden="true">
+                  <label for="prayerWebsite">Leave blank</label>
+                  <input type="text" id="prayerWebsite" name="website" tabindex="-1" autocomplete="off">
+                </div>
+
+                <div class="form-check form-switch mb-3">
+                  <input class="form-check-input" type="checkbox" role="switch" id="prayerAnonymous" name="is_anonymous">
+                  <label class="form-check-label fw-semibold small" for="prayerAnonymous">Submit anonymously (hide my name &amp; contact details)</label>
+                </div>
+
+                <div id="prayerPersonalFields" class="row g-3 mb-3">
+                  <div class="col-md-6">
+                    <label for="prayerName" class="form-label small fw-semibold">Your Name (optional)</label>
+                    <input type="text" class="form-control" id="prayerName" name="name" maxlength="120" placeholder="e.g., Sarah">
+                  </div>
+                  <div class="col-md-6">
+                    <label for="prayerPhone" class="form-label small fw-semibold">Phone (optional)</label>
+                    <input type="tel" class="form-control" id="prayerPhone" name="phone" maxlength="30" placeholder="+91 ...">
+                  </div>
+                  <div class="col-12">
+                    <label for="prayerEmail" class="form-label small fw-semibold">Email (optional)</label>
+                    <input type="email" class="form-control" id="prayerEmail" name="email" placeholder="you@example.com">
+                  </div>
+                </div>
+
+                <div class="mb-3">
+                  <label for="prayerText" class="form-label small fw-semibold">How can we pray for you? <span class="text-danger">*</span></label>
+                  <textarea class="form-control" id="prayerText" name="request_text" rows="4" required placeholder="Share your prayer request here..."></textarea>
+                </div>
+
+                <div class="form-check mb-4">
+                  <input class="form-check-input" type="checkbox" id="prayerConfidential" name="is_confidential" checked>
+                  <label class="form-check-label small text-muted" for="prayerConfidential">Keep this confidential (pastor/admin team only)</label>
+                </div>
+
+                <button type="submit" class="btn btn-gold w-100">
+                  <i class="bi bi-send me-2" aria-hidden="true"></i>Send Prayer Request
+                </button>
+              </form>
+            </div>
+
+            <!-- Enquiry Form -->
+            <div class="tab-pane fade" id="enquiry-pane" role="tabpanel" aria-labelledby="enquiry-tab" tabindex="0">
+              <div id="enquiryFeedback" aria-live="polite"></div>
+              <form id="enquiryForm" action="{% url 'submit-enquiry' %}" method="post" novalidate>
+                {% csrf_token %}
+                <div class="nlij-honeypot" aria-hidden="true">
+                  <label for="enquiryWebsite">Leave blank</label>
+                  <input type="text" id="enquiryWebsite" name="website" tabindex="-1" autocomplete="off">
+                </div>
+
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label for="enquiryName" class="form-label small fw-semibold">Your Name <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="enquiryName" name="name" maxlength="120" required placeholder="Full name">
+                  </div>
+                  <div class="col-md-6">
+                    <label for="enquiryPhone" class="form-label small fw-semibold">Phone</label>
+                    <input type="tel" class="form-control" id="enquiryPhone" name="phone" maxlength="30" placeholder="+91 ...">
+                  </div>
+                  <div class="col-md-6">
+                    <label for="enquiryEmail" class="form-label small fw-semibold">Email</label>
+                    <input type="email" class="form-control" id="enquiryEmail" name="email" placeholder="you@example.com">
+                  </div>
+                  <div class="col-md-6">
+                    <label for="enquirySubject" class="form-label small fw-semibold">Subject</label>
+                    <input type="text" class="form-control" id="enquirySubject" name="subject" maxlength="200" placeholder="Service times, Visit, Ministry...">
+                  </div>
+                  <div class="col-12">
+                    <label for="enquiryMessage" class="form-label small fw-semibold">Message <span class="text-danger">*</span></label>
+                    <textarea class="form-control" id="enquiryMessage" name="message" rows="4" required placeholder="How can we help you?"></textarea>
+                    <div class="form-text">Please provide either an email address or a phone number so we can reply.</div>
+                  </div>
+                  <div class="col-12">
+                    <button type="submit" class="btn btn-navy w-100">
+                      <i class="bi bi-send me-2" aria-hidden="true"></i>Send Enquiry
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Contact & Map Section -->
+<section id="contact" class="nlij-section {% if not leaders %}nlij-section-cream{% endif %}">
+  <div class="container">
+    <div class="row g-4 align-items-stretch nlij-reveal">
+      <div class="col-lg-5">
+        <div class="nlij-card p-4 p-md-5 h-100">
+          <div class="nlij-eyebrow nlij-eyebrow-dark mb-2">Plan Your Visit</div>
+          <h2 class="h2 fw-bold mb-0">Find Us</h2>
+          <div class="nlij-divider"></div>
+          <div class="d-grid gap-3">
+            <div class="nlij-info-item">
+              <span class="nlij-icon-circle" aria-hidden="true"><i class="bi bi-geo-alt"></i></span>
+              <div>
+                <h3 class="h6 mb-1 fw-bold" style="font-family: inherit;">Address</h3>
+                <p class="small text-muted mb-0" style="white-space: pre-line;">{{ site.address|default:"Church address can be updated from the Admin Panel." }}</p>
+              </div>
+            </div>
+            <div class="nlij-info-item">
+              <span class="nlij-icon-circle" aria-hidden="true"><i class="bi bi-clock"></i></span>
+              <div>
+                <h3 class="h6 mb-1 fw-bold" style="font-family: inherit;">Service Times</h3>
+                <p class="small text-muted mb-0" style="white-space: pre-line;">{{ site.service_times|default:"Sunday Worship & Fellowship — contact us for timings." }}</p>
+              </div>
+            </div>
+            {% if site.phone %}
+            <div class="nlij-info-item">
+              <span class="nlij-icon-circle" aria-hidden="true"><i class="bi bi-telephone"></i></span>
+              <div>
+                <h3 class="h6 mb-1 fw-bold" style="font-family: inherit;">Phone</h3>
+                <a href="tel:{{ site.phone }}" class="small text-decoration-none text-muted">{{ site.phone }}</a>
+              </div>
+            </div>
+            {% endif %}
+            {% if site.email %}
+            <div class="nlij-info-item">
+              <span class="nlij-icon-circle" aria-hidden="true"><i class="bi bi-envelope"></i></span>
+              <div>
+                <h3 class="h6 mb-1 fw-bold" style="font-family: inherit;">Email</h3>
+                <a href="mailto:{{ site.email }}" class="small text-decoration-none text-muted">{{ site.email }}</a>
+              </div>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-7">
+        <div class="nlij-card p-3 h-100 d-flex flex-column justify-content-center">
+          {% if map_embed_safe %}
+            <iframe
+              src="{{ site.map_embed_url }}"
+              class="nlij-map-frame h-100"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              title="Church location map"
+              allowfullscreen
+            ></iframe>
+          {% else %}
+            <div class="nlij-empty h-100 d-flex flex-column justify-content-center align-items-center">
+              <i class="bi bi-map fs-1 d-block mb-3" style="color: var(--nlij-gold);"></i>
+              <h3 class="h5 mb-2">Interactive Map Ready</h3>
+              <p class="small mb-0" style="max-width: 360px;">
+                Paste your Google Maps embed URL in <strong>Admin &rarr; Site Settings</strong> to display directions right here.
+              </p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Gallery Lightbox Modal -->
+<div class="modal fade" id="galleryLightbox" tabindex="-1" aria-labelledby="lightboxTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content bg-dark text-white border-0">
+      <div class="modal-header border-secondary border-opacity-25">
+        <h2 class="modal-title h5 font-serif text-white" id="lightboxTitle">Photo</h2>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body text-center">
+        <img id="lightboxImage" src="" alt="" class="nlij-lightbox-img mb-3">
+        <p id="lightboxCaption" class="small text-white-50 mb-0"></p>
+      </div>
+      <div class="modal-footer border-secondary border-opacity-25 justify-content-between">
+        <button type="button" class="btn btn-outline-light-soft btn-sm" id="lightboxPrev">
+          <i class="bi bi-chevron-left me-1"></i>Previous
+        </button>
+        <button type="button" class="btn btn-outline-light-soft btn-sm" id="lightboxNext">
+          Next<i class="bi bi-chevron-right ms-1"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
