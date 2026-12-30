@@ -1,18 +1,67 @@
 {% extends "dashboard/base.html" %}
 
 {% block content %}
-<div class="db-card p-3 mb-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
-  <form method="get" class="d-flex gap-2" style="max-width: 360px; width: 100%;">
-    <input type="search" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Search photos...">
-    <button type="submit" class="btn btn-sm btn-outline-secondary">Search</button>
-    {% if q %}
-      <a href="?" class="btn btn-sm btn-link text-muted text-decoration-none">Clear</a>
-    {% endif %}
-  </form>
-  <a href="{% url 'dashboard-gallery-add' %}" class="btn btn-gold btn-sm flex-shrink-0">
-    <i class="bi bi-upload me-1"></i>Upload Photo
-  </a>
+<div class="db-card p-3 mb-4">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+    <form method="get" class="d-flex gap-2" style="max-width: 380px; width: 100%;">
+      {% if group_filter %}
+        <input type="hidden" name="group" value="{{ group_filter }}">
+      {% endif %}
+      <input type="search" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Search photos or groups...">
+      <button type="submit" class="btn btn-sm btn-outline-secondary">Search</button>
+      {% if q %}
+        <a href="{% if group_filter %}?group={{ group_filter|urlencode }}{% else %}?{% endif %}" class="btn btn-sm btn-link text-muted text-decoration-none">Clear</a>
+      {% endif %}
+    </form>
+    <a href="{{ add_url }}" class="btn btn-gold btn-sm flex-shrink-0">
+      <i class="bi bi-cloud-arrow-up me-1"></i>Upload Photos
+    </a>
+  </div>
+
+  {% if groups %}
+    <div class="d-flex flex-wrap gap-2 mt-3 pt-3 border-top align-items-center">
+      <span class="small text-muted fw-semibold me-1"><i class="bi bi-folder2 me-1"></i>Groups:</span>
+      <a href="{% url 'dashboard-gallery-list' %}" class="db-group-pill {% if not group_filter %}active{% endif %}">
+        All <span class="opacity-75 ms-1">({{ total_count }})</span>
+      </a>
+      {% for grp in groups %}
+        <a
+          href="?group={{ grp.name|urlencode }}"
+          class="db-group-pill {% if active_group_label and active_group_label|lower == grp.name|lower %}active{% endif %}"
+        >
+          {{ grp.name }} <span class="opacity-75 ms-1">({{ grp.count }})</span>
+        </a>
+      {% endfor %}
+      {% if ungrouped_count %}
+        <a href="?group=__ungrouped__" class="db-group-pill {% if group_filter == '__ungrouped__' %}active{% endif %}">
+          Ungrouped <span class="opacity-75 ms-1">({{ ungrouped_count }})</span>
+        </a>
+      {% endif %}
+    </div>
+  {% endif %}
 </div>
+
+{% if active_group_label %}
+  <div class="db-card p-3 mb-4 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+    <div>
+      <div class="fw-bold"><i class="bi bi-folder2-open me-2" style="color: var(--db-gold);"></i>{{ active_group_label }}</div>
+      <div class="small text-muted">{{ photos|length }} photo{{ photos|length|pluralize }} shown</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{{ add_url }}" class="btn btn-sm btn-outline-primary">
+        <i class="bi bi-plus-lg me-1"></i>Add More to Group
+      </a>
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-danger"
+        data-bs-toggle="modal"
+        data-bs-target="#confirmDeleteGroupModal"
+      >
+        <i class="bi bi-trash me-1"></i>Delete Group
+      </button>
+    </div>
+  </div>
+{% endif %}
 
 {% if photos %}
   <div class="row g-3">
@@ -21,8 +70,16 @@
         <div class="db-card h-100 d-flex flex-column overflow-hidden">
           <img src="{{ photo.image.url }}" alt="{{ photo.title }}" class="db-gallery-thumb">
           <div class="p-3 flex-grow-1">
-            <div class="fw-semibold text-truncate">{{ photo.title }}</div>
-            <div class="small text-muted text-truncate">{{ photo.event_name|default:"Church Photo" }}</div>
+            <div class="fw-semibold text-truncate" title="{{ photo.title }}">{{ photo.title }}</div>
+            {% if photo.event_name %}
+              <div class="small text-truncate mt-1">
+                <a href="?group={{ photo.event_name|urlencode }}" class="text-decoration-none fw-semibold" style="color: var(--db-gold);">
+                  <i class="bi bi-folder2 me-1"></i>{{ photo.event_name }}
+                </a>
+              </div>
+            {% else %}
+              <div class="small text-muted text-truncate mt-1">Church Photo</div>
+            {% endif %}
             <span class="badge mt-2 {% if photo.is_published %}bg-success-subtle text-success{% else %}bg-secondary-subtle text-secondary{% endif %}">
               {% if photo.is_published %}Published{% else %}Hidden{% endif %}
             </span>
@@ -47,10 +104,42 @@
 {% else %}
   <div class="db-card p-5 text-center text-muted">
     <i class="bi bi-images fs-1 d-block mb-2 opacity-50"></i>
-    <p class="mb-3">No gallery photos uploaded yet.</p>
-    <a href="{% url 'dashboard-gallery-add' %}" class="btn btn-gold btn-sm">
-      <i class="bi bi-upload me-1"></i>Upload First Photo
+    <p class="mb-3">
+      {% if q or group_filter %}
+        No photos match the current filter.
+      {% else %}
+        No gallery photos uploaded yet.
+      {% endif %}
+    </p>
+    <a href="{{ add_url }}" class="btn btn-gold btn-sm">
+      <i class="bi bi-cloud-arrow-up me-1"></i>Upload Photos
     </a>
+  </div>
+{% endif %}
+
+{% if active_group_label %}
+  <div class="modal fade" id="confirmDeleteGroupModal" tabindex="-1" aria-labelledby="confirmDeleteGroupLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header">
+          <h2 class="modal-title h5 fw-bold" id="confirmDeleteGroupLabel">Delete Entire Group</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          Are you sure you want to delete all photos in <strong>{{ active_group_label }}</strong>? This action cannot be undone.
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <form method="post" action="{% url 'dashboard-gallery-delete-group' %}">
+            {% csrf_token %}
+            <input type="hidden" name="event_name" value="{{ active_group_label }}">
+            <button type="submit" class="btn btn-danger btn-sm">
+              <i class="bi bi-trash me-1"></i>Yes, Delete Group
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
   </div>
 {% endif %}
 {% endblock %}

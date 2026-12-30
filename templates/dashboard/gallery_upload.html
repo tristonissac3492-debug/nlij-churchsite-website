@@ -1,0 +1,510 @@
+{% extends "dashboard/base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-xl-10">
+    <div class="db-card p-4">
+      <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-4 pb-3 border-bottom">
+        <div>
+          <h2 class="h5 mb-1 fw-bold">Upload Gallery Photos</h2>
+          <p class="small text-muted mb-0">Upload one photo or select multiple photos together as a group (e.g., Christmas Celebration photos).</p>
+        </div>
+        <a href="{{ cancel_url }}" class="btn btn-sm btn-outline-secondary flex-shrink-0">
+          <i class="bi bi-arrow-left me-1"></i>Back to Gallery
+        </a>
+      </div>
+
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger small">
+          {% for err in form.non_field_errors %}{{ err }}{% endfor %}
+        </div>
+      {% endif %}
+
+      <div id="uploadFeedback" class="d-none" aria-live="polite"></div>
+
+      <form id="bulkGalleryForm" method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold" for="{{ form.event_name.id_for_label }}">
+              {{ form.event_name.label }}
+            </label>
+            {{ form.event_name }}
+            <datalist id="existing-gallery-groups">
+              {% for g in existing_groups %}
+                <option value="{{ g }}"></option>
+              {% endfor %}
+            </datalist>
+            <div class="form-text">{{ form.event_name.help_text }}</div>
+            {% for err in form.event_name.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+
+            {% if existing_groups %}
+              <div class="d-flex flex-wrap gap-1 mt-2 align-items-center">
+                <span class="small text-muted me-1">Existing:</span>
+                {% for g in existing_groups %}
+                  <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 db-group-chip" data-group-name="{{ g }}">
+                    {{ g }}
+                  </button>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold" for="{{ form.title.id_for_label }}">
+              {{ form.title.label }}
+            </label>
+            {{ form.title }}
+            <div class="form-text">{{ form.title.help_text }}</div>
+            {% for err in form.title.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+          </div>
+
+          <div class="col-12">
+            <label class="form-label small fw-semibold" for="{{ form.caption.id_for_label }}">
+              {{ form.caption.label }}
+            </label>
+            {{ form.caption }}
+            {% for err in form.caption.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+          </div>
+
+          <div class="col-12">
+            <div class="form-check form-switch">
+              {{ form.is_published }}
+              <label class="form-check-label fw-semibold small" for="{{ form.is_published.id_for_label }}">
+                {{ form.is_published.label }}
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Multi-photo dropzone -->
+        <div class="mb-3">
+          <label class="form-label small fw-semibold" for="{{ form.images.id_for_label }}">
+            {{ form.images.label }} <span class="text-danger">*</span>
+          </label>
+          <div id="galleryDropzone" class="db-dropzone text-center">
+            <i class="bi bi-cloud-arrow-up fs-1 d-block mb-2" style="color: var(--db-gold);"></i>
+            <div class="fw-semibold mb-1">Drag &amp; drop photos here, or click to browse</div>
+            <div class="small text-muted mb-3">Select as many JPG, PNG, or WebP images as you like. You can add more in multiple picks.</div>
+            {{ form.images }}
+            <button type="button" id="browsePhotosBtn" class="btn btn-outline-secondary btn-sm mt-2">
+              <i class="bi bi-folder2-open me-1"></i>Choose Photos
+            </button>
+          </div>
+          {% for err in form.images.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+        </div>
+
+        <!-- Selection summary & progress -->
+        <div id="selectionBar" class="d-none justify-content-between align-items-center flex-wrap gap-2 mb-3">
+          <div class="small fw-semibold">
+            <i class="bi bi-images me-1" style="color: var(--db-gold);"></i>
+            <span id="selectedCount">0</span> photo(s) selected
+            <span id="selectedSize" class="text-muted fw-normal"></span>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="button" id="addMoreBtn" class="btn btn-sm btn-outline-secondary">
+              <i class="bi bi-plus-lg me-1"></i>Add More
+            </button>
+            <button type="button" id="clearAllBtn" class="btn btn-sm btn-outline-danger">
+              <i class="bi bi-x-lg me-1"></i>Clear All
+            </button>
+          </div>
+        </div>
+
+        <div id="uploadProgressWrap" class="d-none mb-3">
+          <div class="d-flex justify-content-between small fw-semibold mb-1">
+            <span id="uploadProgressText">Preparing upload...</span>
+            <span id="uploadProgressPct">0%</span>
+          </div>
+          <div class="progress" style="height: 10px;">
+            <div
+              id="uploadProgressBar"
+              class="progress-bar progress-bar-striped progress-bar-animated"
+              role="progressbar"
+              style="width: 0%; background-color: var(--db-gold);"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="0"
+            ></div>
+          </div>
+        </div>
+
+        <div id="previewGrid" class="db-upload-preview-grid d-none mb-4"></div>
+
+        <div class="pt-3 border-top d-flex flex-wrap gap-2 align-items-center">
+          <button type="submit" id="uploadSubmitBtn" class="btn btn-gold">
+            <i class="bi bi-upload me-1"></i><span id="uploadSubmitLabel">Upload Photos</span>
+          </button>
+          <a href="{{ cancel_url }}" class="btn btn-outline-secondary" id="cancelUploadLink">Cancel</a>
+          <a href="{{ cancel_url }}" class="btn btn-navy d-none" id="viewGalleryAfterBtn">
+            <i class="bi bi-images me-1"></i>View Uploaded Group
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const form = document.getElementById("bulkGalleryForm");
+  if (!form || !window.fetch || !window.FormData) return;
+
+  const fileInput = document.getElementById("{{ form.images.id_for_label }}");
+  const groupInput = document.getElementById("{{ form.event_name.id_for_label }}");
+  const titleInput = document.getElementById("{{ form.title.id_for_label }}");
+  const captionInput = document.getElementById("{{ form.caption.id_for_label }}");
+  const publishedInput = document.getElementById("{{ form.is_published.id_for_label }}");
+  const csrfInput = form.querySelector('[name="csrfmiddlewaretoken"]');
+
+  const dropzone = document.getElementById("galleryDropzone");
+  const browseBtn = document.getElementById("browsePhotosBtn");
+  const addMoreBtn = document.getElementById("addMoreBtn");
+  const clearAllBtn = document.getElementById("clearAllBtn");
+  const selectionBar = document.getElementById("selectionBar");
+  const selectedCountEl = document.getElementById("selectedCount");
+  const selectedSizeEl = document.getElementById("selectedSize");
+  const previewGrid = document.getElementById("previewGrid");
+  const submitBtn = document.getElementById("uploadSubmitBtn");
+  const submitLabel = document.getElementById("uploadSubmitLabel");
+  const progressWrap = document.getElementById("uploadProgressWrap");
+  const progressText = document.getElementById("uploadProgressText");
+  const progressPct = document.getElementById("uploadProgressPct");
+  const progressBar = document.getElementById("uploadProgressBar");
+  const feedback = document.getElementById("uploadFeedback");
+  const viewGalleryBtn = document.getElementById("viewGalleryAfterBtn");
+  const baseListUrl = "{{ cancel_url|escapejs }}";
+
+  // Hide the raw file input aesthetically when JS takes over
+  fileInput.classList.add("visually-hidden");
+
+  let items = []; // { id, file, url, status: 'pending'|'uploading'|'done'|'error', error: '' }
+  let nextId = 1;
+  let isUploading = false;
+
+  function formatBytes(bytes) {
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+    return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+  }
+
+  function titleFromFilename(name) {
+    const stem = (name || "").replace(/\.[^/.]+$/, "");
+    const cleaned = stem.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+    return (cleaned || "Gallery Photo").slice(0, 150);
+  }
+
+  function computeTitle(item, idx, total) {
+    const base = (titleInput.value || "").trim();
+    if (!base) return titleFromFilename(item.file.name);
+    if (total === 1) return base.slice(0, 150);
+    const suffix = " " + (idx + 1);
+    return base.slice(0, 150 - suffix.length) + suffix;
+  }
+
+  function showFeedback(type, htmlMsg) {
+    feedback.className = "alert alert-" + type + " small mb-3";
+    feedback.textContent = htmlMsg;
+    feedback.classList.remove("d-none");
+  }
+
+  function clearFeedback() {
+    feedback.className = "d-none";
+    feedback.textContent = "";
+  }
+
+  function addFiles(fileList) {
+    if (!fileList || !fileList.length) return;
+    let skipped = 0;
+    Array.from(fileList).forEach(function (file) {
+      if (!file.type || !file.type.startsWith("image/")) {
+        skipped += 1;
+        return;
+      }
+      const duplicate = items.some(function (it) {
+        return it.file.name === file.name && it.file.size === file.size && it.file.lastModified === file.lastModified;
+      });
+      if (duplicate) return;
+      items.push({
+        id: nextId++,
+        file: file,
+        url: URL.createObjectURL(file),
+        status: "pending",
+        error: "",
+      });
+    });
+    if (skipped > 0) {
+      showFeedback("warning", skipped + " non-image file(s) were skipped. Only image files are allowed.");
+    } else {
+      clearFeedback();
+    }
+    viewGalleryBtn.classList.add("d-none");
+    renderPreviews();
+  }
+
+  function removeItem(id) {
+    if (isUploading) return;
+    const idx = items.findIndex(function (it) { return it.id === id; });
+    if (idx === -1) return;
+    URL.revokeObjectURL(items[idx].url);
+    items.splice(idx, 1);
+    renderPreviews();
+  }
+
+  function clearAll() {
+    if (isUploading) return;
+    items.forEach(function (it) { URL.revokeObjectURL(it.url); });
+    items = [];
+    fileInput.value = "";
+    progressWrap.classList.add("d-none");
+    viewGalleryBtn.classList.add("d-none");
+    clearFeedback();
+    renderPreviews();
+  }
+
+  function renderPreviews() {
+    const count = items.length;
+    selectionBar.classList.toggle("d-none", count === 0);
+    selectionBar.classList.toggle("d-flex", count > 0);
+    previewGrid.classList.toggle("d-none", count === 0);
+
+    selectedCountEl.textContent = count;
+    const totalBytes = items.reduce(function (sum, it) { return sum + it.file.size; }, 0);
+    selectedSizeEl.textContent = count ? " · " + formatBytes(totalBytes) + " total" : "";
+
+    const pendingCount = items.filter(function (it) { return it.status === "pending" || it.status === "error"; }).length;
+    if (count === 0) {
+      submitLabel.textContent = "Upload Photos";
+    } else if (pendingCount === 1) {
+      submitLabel.textContent = "Upload 1 Photo";
+    } else if (pendingCount > 1) {
+      submitLabel.textContent = "Upload " + pendingCount + " Photos";
+    } else {
+      submitLabel.textContent = "All Uploaded";
+    }
+
+    previewGrid.innerHTML = "";
+    items.forEach(function (item, idx) {
+      const tile = document.createElement("div");
+      tile.className = "db-upload-tile";
+
+      const img = document.createElement("img");
+      img.src = item.url;
+      img.alt = item.file.name;
+      tile.appendChild(img);
+
+      if (!isUploading && item.status !== "done") {
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.className = "db-upload-remove";
+        rm.title = "Remove photo";
+        rm.setAttribute("aria-label", "Remove " + item.file.name);
+        rm.innerHTML = '<i class="bi bi-x"></i>';
+        rm.addEventListener("click", function () { removeItem(item.id); });
+        tile.appendChild(rm);
+      }
+
+      if (item.status !== "pending") {
+        const badge = document.createElement("span");
+        badge.className = "db-upload-status badge ";
+        if (item.status === "uploading") {
+          badge.className += "bg-warning text-dark";
+          badge.textContent = "Uploading...";
+        } else if (item.status === "done") {
+          badge.className += "bg-success";
+          badge.innerHTML = '<i class="bi bi-check-lg me-1"></i>Uploaded';
+        } else if (item.status === "error") {
+          badge.className += "bg-danger";
+          badge.textContent = "Failed";
+        }
+        tile.appendChild(badge);
+      }
+
+      const meta = document.createElement("div");
+      meta.className = "p-2";
+      const titleEl = document.createElement("div");
+      titleEl.className = "small fw-semibold text-truncate";
+      titleEl.textContent = computeTitle(item, idx, count);
+      titleEl.title = titleEl.textContent;
+      meta.appendChild(titleEl);
+
+      const sizeEl = document.createElement("div");
+      sizeEl.className = "text-muted text-truncate";
+      sizeEl.style.fontSize = "0.72rem";
+      sizeEl.textContent = item.error ? item.error : formatBytes(item.file.size);
+      if (item.error) sizeEl.classList.add("text-danger");
+      meta.appendChild(sizeEl);
+
+      tile.appendChild(meta);
+      previewGrid.appendChild(tile);
+    });
+  }
+
+  // Existing group quick-pick chips
+  document.querySelectorAll(".db-group-chip").forEach(function (chip) {
+    chip.addEventListener("click", function () {
+      groupInput.value = chip.getAttribute("data-group-name") || "";
+      groupInput.focus();
+    });
+  });
+
+  // File picker & drag-and-drop triggers
+  browseBtn.addEventListener("click", function () { fileInput.click(); });
+  addMoreBtn.addEventListener("click", function () { fileInput.click(); });
+  clearAllBtn.addEventListener("click", clearAll);
+  dropzone.addEventListener("click", function (e) {
+    if (e.target === browseBtn || browseBtn.contains(e.target) || e.target === fileInput) return;
+    fileInput.click();
+  });
+  fileInput.addEventListener("change", function () {
+    addFiles(fileInput.files);
+    fileInput.value = "";
+  });
+  titleInput.addEventListener("input", function () {
+    if (items.length && !isUploading) renderPreviews();
+  });
+
+  ["dragenter", "dragover"].forEach(function (evt) {
+    dropzone.addEventListener(evt, function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      dropzone.classList.add("drag-over");
+    });
+  });
+  ["dragleave", "drop"].forEach(function (evt) {
+    dropzone.addEventListener(evt, function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      dropzone.classList.remove("drag-over");
+    });
+  });
+  dropzone.addEventListener("drop", function (e) {
+    if (e.dataTransfer && e.dataTransfer.files) {
+      addFiles(e.dataTransfer.files);
+    }
+  });
+
+  // Upload files sequentially (reliable even on large batches / serverless body limits)
+  form.addEventListener("submit", async function (e) {
+    e.preventDefault();
+    if (isUploading) return;
+
+    const queue = items.filter(function (it) { return it.status !== "done"; });
+    if (queue.length === 0) {
+      if (items.length === 0) {
+        showFeedback("danger", "Please select at least one photo to upload.");
+        return;
+      }
+      return;
+    }
+
+    isUploading = true;
+    clearFeedback();
+    submitBtn.disabled = true;
+    addMoreBtn.disabled = true;
+    clearAllBtn.disabled = true;
+    browseBtn.disabled = true;
+    progressWrap.classList.remove("d-none");
+    progressBar.classList.add("progress-bar-animated");
+
+    const total = items.length;
+    const eventName = (groupInput.value || "").trim();
+    const caption = (captionInput.value || "").trim();
+    const isPublished = publishedInput.checked;
+    const csrfToken = csrfInput ? csrfInput.value : "";
+
+    let successCount = items.filter(function (it) { return it.status === "done"; }).length;
+    let failCount = 0;
+
+    for (let i = 0; i < items.length; i += 1) {
+      const item = items[i];
+      if (item.status === "done") continue;
+
+      item.status = "uploading";
+      item.error = "";
+      renderPreviews();
+
+      const doneSoFar = successCount + failCount;
+      const pct = Math.round((doneSoFar / total) * 100);
+      progressBar.style.width = pct + "%";
+      progressBar.setAttribute("aria-valuenow", String(pct));
+      progressPct.textContent = pct + "%";
+      progressText.textContent = "Uploading photo " + (doneSoFar + 1) + " of " + total + "...";
+
+      const fd = new FormData();
+      fd.append("csrfmiddlewaretoken", csrfToken);
+      fd.append("event_name", eventName);
+      fd.append("title", computeTitle(item, i, total));
+      fd.append("caption", caption);
+      if (isPublished) fd.append("is_published", "on");
+      fd.append("images", item.file);
+
+      try {
+        const resp = await fetch(form.getAttribute("action") || window.location.href, {
+          method: "POST",
+          headers: { "X-Requested-With": "XMLHttpRequest" },
+          credentials: "same-origin",
+          body: fd,
+        });
+        const data = await resp.json().catch(function () { return {}; });
+        if (resp.ok && data.ok) {
+          item.status = "done";
+          successCount += 1;
+        } else {
+          item.status = "error";
+          failCount += 1;
+          const firstErr =
+            data.errors && typeof data.errors === "object"
+              ? Object.values(data.errors).flat()[0]
+              : "Upload failed";
+          item.error = String(firstErr || "Upload failed");
+        }
+      } catch (_err) {
+        item.status = "error";
+        failCount += 1;
+        item.error = "Network error";
+      }
+      renderPreviews();
+    }
+
+    const finalPct = Math.round(((successCount) / total) * 100);
+    progressBar.classList.remove("progress-bar-animated");
+    progressBar.style.width = (failCount === 0 ? 100 : finalPct) + "%";
+    progressBar.setAttribute("aria-valuenow", String(failCount === 0 ? 100 : finalPct));
+    progressPct.textContent = (failCount === 0 ? 100 : finalPct) + "%";
+
+    isUploading = false;
+    addMoreBtn.disabled = false;
+    clearAllBtn.disabled = false;
+    browseBtn.disabled = false;
+
+    const targetUrl = eventName
+      ? baseListUrl + "?group=" + encodeURIComponent(eventName)
+      : baseListUrl;
+    viewGalleryBtn.href = targetUrl;
+    viewGalleryBtn.innerHTML = eventName
+      ? '<i class="bi bi-images me-1"></i>View "' + eventName.replace(/[<>&"]/g, "") + '"'
+      : '<i class="bi bi-images me-1"></i>View Gallery';
+
+    if (failCount === 0) {
+      progressText.textContent = "All " + successCount + " photo(s) uploaded!";
+      const msg = eventName
+        ? successCount + ' photo(s) uploaded to group "' + eventName + '".'
+        : successCount + " photo(s) uploaded successfully.";
+      showFeedback("success", msg);
+      submitBtn.disabled = true;
+      viewGalleryBtn.classList.remove("d-none");
+    } else {
+      progressText.textContent = successCount + " uploaded, " + failCount + " failed.";
+      showFeedback(
+        "warning",
+        successCount + " photo(s) uploaded, " + failCount + " failed. Click Upload again to retry the failed photo(s)."
+      );
+      submitBtn.disabled = false;
+      viewGalleryBtn.classList.remove("d-none");
+    }
+  });
+})();
+</script>
+{% endblock %}

@@ -31,6 +31,7 @@ urlpatterns = [
     # Gallery
     path("gallery/", dv.gallery_list_view, name="dashboard-gallery-list"),
     path("gallery/add/", dv.gallery_add_view, name="dashboard-gallery-add"),
+    path("gallery/delete-group/", dv.gallery_delete_group_view, name="dashboard-gallery-delete-group"),
     path("gallery/<int:pk>/edit/", dv.gallery_edit_view, name="dashboard-gallery-edit"),
     path("gallery/<int:pk>/delete/", dv.gallery_delete_view, name="dashboard-gallery-delete"),
     # Enquiries

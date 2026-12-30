@@ -139,11 +139,82 @@ def _is_safe_google_maps_embed(url):
 # ---------------------------------------------------------------------------
 
 
+def _build_gallery_entries(photos):
+    """Group published gallery photos by event_name into album cards and standalone tiles."""
+    grouped_map = {}
+    ordered_entries = []
+
+    for photo in photos:
+        event_name = (photo.event_name or "").strip()
+        if event_name:
+            key = event_name.lower()
+            if key not in grouped_map:
+                entry = {
+                    "is_group": True,
+                    "album_key": f"group-{len(ordered_entries)}",
+                    "group_name": event_name,
+                    "cover": photo,
+                    "photos": [],
+                }
+                grouped_map[key] = entry
+                ordered_entries.append(entry)
+            grouped_map[key]["photos"].append(photo)
+        else:
+            ordered_entries.append(
+                {
+                    "is_group": False,
+                    "album_key": "__standalone__",
+                    "cover": photo,
+                    "photos": [photo],
+                }
+            )
+
+    albums_data = {}
+    standalone_slides = []
+    standalone_index = 0
+
+    for entry in ordered_entries:
+        if entry["is_group"] and len(entry["photos"]) > 1:
+            entry["count"] = len(entry["photos"])
+            albums_data[entry["album_key"]] = [
+                {
+                    "src": p.image.url,
+                    "title": p.title,
+                    "caption": p.caption or entry["group_name"],
+                    "album": entry["group_name"],
+                }
+                for p in entry["photos"]
+            ]
+            entry["start_index"] = 0
+        else:
+            photo = entry["cover"]
+            entry["is_group"] = False
+            entry["album_key"] = "__standalone__"
+            entry["count"] = 1
+            entry["start_index"] = standalone_index
+            standalone_slides.append(
+                {
+                    "src": photo.image.url,
+                    "title": photo.title,
+                    "caption": photo.caption or photo.event_name,
+                    "album": photo.event_name or "",
+                }
+            )
+            standalone_index += 1
+
+    if standalone_slides:
+        albums_data["__standalone__"] = standalone_slides
+
+    return ordered_entries, albums_data
+
+
 @require_GET
 @ensure_csrf_cookie
 def home_view(request):
     """Render the public-facing NLIJ Church website homepage."""
     site = SiteSettings.get_solo()
+    all_gallery = list(GalleryImage.objects.filter(is_published=True))
+    gallery_entries, gallery_albums = _build_gallery_entries(all_gallery)
     context = {
         "site": site,
         "map_embed_safe": _is_safe_google_maps_embed(site.map_embed_url),
@@ -151,7 +222,9 @@ def home_view(request):
         "ministries": Ministry.objects.filter(is_active=True),
         "leaders": Leader.objects.filter(is_active=True),
         "sermons": Sermon.objects.filter(is_published=True)[:6],
-        "gallery_images": GalleryImage.objects.filter(is_published=True)[:12],
+        "gallery_images": all_gallery[:12],
+        "gallery_entries": gallery_entries,
+        "gallery_albums": gallery_albums,
     }
     return render(request, "church/home.html", context)
 

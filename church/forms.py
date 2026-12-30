@@ -128,6 +128,96 @@ class GalleryImageForm(BootstrapModelForm):
         fields = ["title", "caption", "event_name", "image", "is_published"]
 
 
+class MultipleFileInput(forms.ClearableFileInput):
+    """File input widget allowing selection of multiple files at once."""
+
+    allow_multiple_selected = True
+
+
+class MultipleFileField(forms.ImageField):
+    """Form field that validates one or more uploaded image files."""
+
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault(
+            "widget",
+            MultipleFileInput(attrs={"accept": "image/*", "multiple": True}),
+        )
+        super().__init__(*args, **kwargs)
+
+    def clean(self, data, initial=None):
+        single_file_clean = super().clean
+        if isinstance(data, (list, tuple)):
+            files = [f for f in data if f]
+            if self.required and not files:
+                raise forms.ValidationError(self.error_messages["required"])
+            return [single_file_clean(f, initial) for f in files]
+        if not data:
+            if self.required:
+                raise forms.ValidationError(self.error_messages["required"])
+            return []
+        return [single_file_clean(data, initial)]
+
+
+class GalleryBulkUploadForm(forms.Form):
+    """Upload one or multiple photos together into a named gallery group/album."""
+
+    event_name = forms.CharField(
+        max_length=150,
+        required=False,
+        label="Group / Album Name",
+        help_text="Example: Christmas Celebration 2026. Photos with the same group name appear together as one album.",
+        widget=forms.TextInput(
+            attrs={
+                "class": "form-control",
+                "placeholder": "e.g., Christmas Celebration 2026",
+                "list": "existing-gallery-groups",
+                "autocomplete": "off",
+            }
+        ),
+    )
+    title = forms.CharField(
+        max_length=150,
+        required=False,
+        label="Title / Base Name (optional)",
+        help_text="Leave blank to use each photo's filename, or enter a base name (e.g., Xmas Celebration) to auto-number them.",
+        widget=forms.TextInput(
+            attrs={
+                "class": "form-control",
+                "placeholder": "Optional — auto-filled from filename if empty",
+            }
+        ),
+    )
+    caption = forms.CharField(
+        max_length=300,
+        required=False,
+        label="Shared Caption (optional)",
+        widget=forms.Textarea(
+            attrs={
+                "class": "form-control",
+                "rows": 2,
+                "placeholder": "Optional caption applied to every photo in this upload",
+            }
+        ),
+    )
+    images = MultipleFileField(
+        required=True,
+        label="Select Photo(s)",
+        widget=MultipleFileInput(
+            attrs={
+                "class": "form-control",
+                "accept": "image/*",
+                "multiple": True,
+            }
+        ),
+    )
+    is_published = forms.BooleanField(
+        required=False,
+        initial=True,
+        label="Publish immediately on the website",
+        widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
+    )
+
+
 class EnquiryManageForm(BootstrapModelForm):
     class Meta:
         model = Enquiry

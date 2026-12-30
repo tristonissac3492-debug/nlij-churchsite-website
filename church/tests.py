@@ -1,14 +1,20 @@
 """Automated tests for NLIJ Church backend."""
+import io
 import json
+import re
+import tempfile
 from datetime import date
 
 from django.contrib.auth import get_user_model
-from django.test import Client, TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
+from PIL import Image
 
 from .models import (
     Announcement,
     Enquiry,
+    GalleryImage,
     Leader,
     Ministry,
     PrayerRequest,
@@ -385,3 +391,192 @@ class CustomDashboardTests(TestCase):
         after_out = self.client.get(reverse("dashboard-home"))
         self.assertEqual(after_out.status_code, 302)
         self.assertIn(reverse("dashboard-login"), after_out["Location"])
+
+
+def _make_test_image(name="photo.png", color=(40, 80, 120)):
+    buf = io.BytesIO()
+    Image.new("RGB", (32, 24), color=color).save(buf, format="PNG")
+    return SimpleUploadedFile(name, buf.getvalue(), content_type="image/png")
+
+
+class GalleryBulkUploadAndAlbumTests(TestCase):
+    def setUp(self):
+        self._tmp_media = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp_media.cleanup)
+        self._override = override_settings(MEDIA_ROOT=self._tmp_media.name)
+        self._override.enable()
+        self.addCleanup(self._override.disable)
+
+        self.client = Client()
+        self.admin_password = "StrongTestPassword!99"
+        self.admin = User.objects.create_superuser(
+            username="galleryadmin",
+            email="gallery@example.com",
+            password=self.admin_password,
+        )
+        self.client.force_login(self.admin)
+
+    def test_bulk_upload_multiple_photos_as_group(self):
+        files = [
+            _make_test_image("xmas_tree.png", (10, 120, 40)),
+            _make_test_image("xmas_choir.png", (180, 30, 30)),
+            _make_test_image("xmas_dinner.png", (200, 160, 40)),
+        ]
+        res = self.client.post(
+            reverse("dashboard-gallery-add"),
+            {
+                "event_name": "Christmas Celebration 2026",
+                "title": "Xmas Celebration",
+                "caption": "Joyful Christmas gathering",
+                "is_published": "on",
+                "images": files,
+            },
+        )
+        self.assertEqual(res.status_code, 302)
+        self.assertIn("group=Christmas+Celebration+2026", res["Location"])
+
+        uploaded = list(GalleryImage.objects.order_by("id"))
+        self.assertEqual(len(uploaded), 3)
+        self.assertEqual(
+            [p.title for p in uploaded],
+            ["Xmas Celebration 1", "Xmas Celebration 2", "Xmas Celebration 3"],
+        )
+        self.assertTrue(all(p.event_name == "Christmas Celebration 2026" for p in uploaded))
+        self.assertTrue(all(p.caption == "Joyful Christmas gathering" for p in uploaded))
+        self.assertTrue(all(p.is_published for p in uploaded))
+
+    def test_bulk_upload_derives_titles_from_filenames_when_blank(self):
+        files = [
+            _make_test_image("carol_night-2026.png"),
+            _make_test_image("santa__gifts.png"),
+        ]
+        res = self.client.post(
+            reverse("dashboard-gallery-add"),
+            {
+                "event_name": "Xmas 2026",
+                "title": "",
+                "is_published": "on",
+                "images": files,
+            },
+        )
+        self.assertEqual(res.status_code, 302)
+        titles = sorted(GalleryImage.objects.values_list("title", flat=True))
+        self.assertEqual(titles, ["carol night 2026", "santa gifts"])
+
+    def test_ajax_single_photo_upload_and_validation(self):
+        ok_res = self.client.post(
+            reverse("dashboard-gallery-add"),
+            {
+                "event_name": "Christmas 2026",
+                "title": "Candlelight 1",
+                "is_published": "on",
+                "images": [_make_test_image("candle.png")],
+            },
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(ok_res.status_code, 201)
+        data = ok_res.json()
+        self.assertTrue(data["ok"])
+        self.assertEqual(data["count"], 1)
+        self.assertEqual(data["photos"][0]["title"], "Candlelight 1")
+
+        bad_res = self.client.post(
+            reverse("dashboard-gallery-add"),
+            {"event_name": "Christmas 2026", "is_published": "on"},
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(bad_res.status_code, 400)
+        self.assertFalse(bad_res.json()["ok"])
+        self.assertIn("images", bad_res.json()["errors"])
+
+    def test_dashboard_group_filter_and_delete_group(self):
+        GalleryImage.objects.create(
+            title="Xmas 1", event_name="Christmas 2026", image=_make_test_image("x1.png")
+        )
+        GalleryImage.objects.create(
+            title="Xmas 2", event_name="christmas 2026", image=_make_test_image("x2.png")
+        )
+        GalleryImage.objects.create(
+            title="Solo Photo", event_name="", image=_make_test_image("solo.png")
+        )
+
+        # Group filter shows only matching group (case-insensitive)
+        grp_res = self.client.get(
+            reverse("dashboard-gallery-list"), {"group": "Christmas 2026"}
+        )
+        self.assertEqual(grp_res.status_code, 200)
+        self.assertContains(grp_res, "Xmas 1")
+        self.assertContains(grp_res, "Xmas 2")
+        self.assertNotContains(grp_res, "Solo Photo")
+
+        # Ungrouped filter shows only ungrouped photo
+        solo_res = self.client.get(
+            reverse("dashboard-gallery-list"), {"group": "__ungrouped__"}
+        )
+        self.assertContains(solo_res, "Solo Photo")
+        self.assertNotContains(solo_res, "Xmas 1")
+
+        # Empty group delete does not wipe ungrouped photos
+        self.client.post(reverse("dashboard-gallery-delete-group"), {"event_name": ""})
+        self.assertEqual(GalleryImage.objects.count(), 3)
+
+        # Delete specific group removes only that group
+        del_res = self.client.post(
+            reverse("dashboard-gallery-delete-group"),
+            {"event_name": "Christmas 2026"},
+        )
+        self.assertRedirects(del_res, reverse("dashboard-gallery-list"))
+        self.assertEqual(
+            list(GalleryImage.objects.values_list("title", flat=True)),
+            ["Solo Photo"],
+        )
+
+    def test_public_homepage_groups_more_than_12_photos_into_album(self):
+        SiteSettings.get_solo()
+        for idx in range(1, 16):
+            GalleryImage.objects.create(
+                title=f"Xmas Photo {idx}",
+                event_name="Christmas Celebration 2026",
+                image=_make_test_image(f"xmas_{idx}.png"),
+                is_published=True,
+            )
+        GalleryImage.objects.create(
+            title="Hidden Xmas",
+            event_name="Christmas Celebration 2026",
+            image=_make_test_image("hidden.png"),
+            is_published=False,
+        )
+        GalleryImage.objects.create(
+            title="Sunday Fellowship",
+            event_name="",
+            image=_make_test_image("solo.png"),
+            is_published=True,
+        )
+
+        self.client.logout()
+        res = self.client.get(reverse("home"))
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, "Christmas Celebration 2026")
+        self.assertContains(res, "15 Photos")
+        self.assertContains(res, "Sunday Fellowship")
+        self.assertNotContains(res, "Hidden Xmas")
+
+        match = re.search(
+            r'<script id="galleryAlbumsData" type="application/json">(.*?)</script>',
+            res.content.decode("utf-8"),
+            re.DOTALL,
+        )
+        self.assertIsNotNone(match)
+        albums = json.loads(match.group(1))
+        group_key = next(k for k in albums if k != "__standalone__")
+        self.assertEqual(len(albums[group_key]), 15)
+        self.assertEqual(len(albums["__standalone__"]), 1)
+        self.assertEqual(albums["__standalone__"][0]["title"], "Sunday Fellowship")
+
+    def test_gallery_add_prefills_group_from_query_param(self):
+        res = self.client.get(
+            reverse("dashboard-gallery-add"),
+            {"group": "Christmas Celebration 2026"},
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, 'value="Christmas Celebration 2026"')

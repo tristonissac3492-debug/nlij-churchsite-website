@@ -114,37 +114,68 @@
     });
   }
 
-  // 3. Gallery Lightbox Modal
-  const galleryTriggers = Array.from(document.querySelectorAll("[data-gallery-index]"));
+  // 3. Gallery Lightbox Modal (supports grouped albums and standalone photos)
+  const galleryTriggers = Array.from(document.querySelectorAll("[data-album-key]"));
   const lightboxEl = document.getElementById("galleryLightbox");
-  if (galleryTriggers.length && lightboxEl && window.bootstrap) {
+  const albumsDataEl = document.getElementById("galleryAlbumsData");
+  if (galleryTriggers.length && lightboxEl && albumsDataEl && window.bootstrap) {
+    let albumsData = {};
+    try {
+      albumsData = JSON.parse(albumsDataEl.textContent || "{}");
+    } catch (_err) {
+      albumsData = {};
+    }
+
     const lightboxModal = window.bootstrap.Modal.getOrCreateInstance(lightboxEl);
     const imgEl = document.getElementById("lightboxImage");
+    const albumEl = document.getElementById("lightboxAlbum");
     const titleEl = document.getElementById("lightboxTitle");
     const captionEl = document.getElementById("lightboxCaption");
+    const counterEl = document.getElementById("lightboxCounter");
     const prevBtn = document.getElementById("lightboxPrev");
     const nextBtn = document.getElementById("lightboxNext");
+    let activeSlides = [];
     let currentIndex = 0;
 
     const showSlide = function (idx) {
-      currentIndex = (idx + galleryTriggers.length) % galleryTriggers.length;
-      const el = galleryTriggers[currentIndex];
-      imgEl.src = el.getAttribute("data-image-src") || "";
-      imgEl.alt = el.getAttribute("data-image-title") || "Church gallery photo";
-      titleEl.textContent = el.getAttribute("data-image-title") || "Photo";
-      captionEl.textContent = el.getAttribute("data-image-caption") || "";
+      if (!activeSlides.length) return;
+      currentIndex = (idx + activeSlides.length) % activeSlides.length;
+      const slide = activeSlides[currentIndex];
+      imgEl.src = slide.src || "";
+      imgEl.alt = slide.title || "Church gallery photo";
+      titleEl.textContent = slide.title || "Photo";
+      captionEl.textContent = slide.caption || "";
+      if (albumEl) {
+        const albumName = slide.album || "";
+        albumEl.textContent = albumName;
+        albumEl.classList.toggle("d-none", !albumName);
+      }
+      if (counterEl) {
+        counterEl.textContent = activeSlides.length > 1
+          ? (currentIndex + 1) + " / " + activeSlides.length
+          : "";
+      }
+      if (prevBtn) prevBtn.classList.toggle("invisible", activeSlides.length <= 1);
+      if (nextBtn) nextBtn.classList.toggle("invisible", activeSlides.length <= 1);
     };
 
-    galleryTriggers.forEach(function (trigger, index) {
+    const openTrigger = function (trigger) {
+      const key = trigger.getAttribute("data-album-key") || "";
+      const startIdx = parseInt(trigger.getAttribute("data-gallery-index") || "0", 10) || 0;
+      activeSlides = Array.isArray(albumsData[key]) ? albumsData[key] : [];
+      if (!activeSlides.length) return;
+      showSlide(startIdx);
+      lightboxModal.show();
+    };
+
+    galleryTriggers.forEach(function (trigger) {
       trigger.addEventListener("click", function () {
-        showSlide(index);
-        lightboxModal.show();
+        openTrigger(trigger);
       });
       trigger.addEventListener("keydown", function (e) {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          showSlide(index);
-          lightboxModal.show();
+          openTrigger(trigger);
         }
       });
     });
@@ -160,6 +191,7 @@
       });
     }
     lightboxEl.addEventListener("keydown", function (e) {
+      if (activeSlides.length <= 1) return;
       if (e.key === "ArrowLeft") showSlide(currentIndex - 1);
       if (e.key === "ArrowRight") showSlide(currentIndex + 1);
     });

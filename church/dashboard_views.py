@@ -1,11 +1,14 @@
 """Custom Bootstrap Admin Dashboard views for NLIJ Church."""
+import os
+import re
 from functools import wraps
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.forms import AuthenticationForm
 from django.db.models import Q
-from django.http import HttpResponseForbidden
+from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.cache import add_never_cache_headers
@@ -16,6 +19,7 @@ from django.views.decorators.http import require_POST
 from .forms import (
     AnnouncementForm,
     EnquiryManageForm,
+    GalleryBulkUploadForm,
     GalleryImageForm,
     LeaderForm,
     MinistryForm,
@@ -484,14 +488,185 @@ def sermon_delete_view(request, pk):
     return _content_delete(request, "sermons", pk)
 
 
+def _title_from_filename(filename, max_len=150):
+    """Derive a clean readable photo title from an uploaded filename."""
+    stem = os.path.splitext(os.path.basename(filename or ""))[0]
+    cleaned = re.sub(r"[_-]+", " ", stem)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    return (cleaned or "Gallery Photo")[:max_len]
+
+
+def _build_gallery_title(base_title, filename, index, total):
+    """Compute a photo title for single or batch uploads (max 150 chars)."""
+    base = (base_title or "").strip()
+    if not base:
+        return _title_from_filename(filename)
+    if total == 1:
+        return base[:150]
+    suffix = f" {index}"
+    return f"{base[: 150 - len(suffix)]}{suffix}"
+
+
+def _gallery_groups():
+    """Return existing non-empty gallery groups ordered by most recent upload."""
+    groups = {}
+    for event_name in GalleryImage.objects.values_list("event_name", flat=True):
+        name = (event_name or "").strip()
+        if not name:
+            continue
+        key = name.lower()
+        if key not in groups:
+            groups[key] = {"name": name, "count": 0}
+        groups[key]["count"] += 1
+    return list(groups.values())
+
+
 @staff_required
 def gallery_list_view(request):
-    return _content_list(request, "gallery")
+    cfg = CONTENT_CONFIGS["gallery"]
+    q = (request.GET.get("q") or "").strip()
+    group_filter = (request.GET.get("group") or "").strip()
+
+    all_qs = GalleryImage.objects.all()
+    groups = _gallery_groups()
+    total_count = all_qs.count()
+    ungrouped_count = all_qs.filter(Q(event_name="") | Q(event_name__isnull=True)).count()
+
+    qs = all_qs
+    active_group_label = ""
+    if group_filter == "__ungrouped__":
+        qs = qs.filter(Q(event_name="") | Q(event_name__isnull=True))
+    elif group_filter:
+        qs = qs.filter(event_name__iexact=group_filter)
+        active_group_label = group_filter
+        for grp in groups:
+            if grp["name"].lower() == group_filter.lower():
+                active_group_label = grp["name"]
+                break
+
+    if q:
+        qs = qs.filter(
+            Q(title__icontains=q)
+            | Q(caption__icontains=q)
+            | Q(event_name__icontains=q)
+        )
+
+    add_url = reverse(cfg["add_url"])
+    if active_group_label:
+        add_url = f"{add_url}?{urlencode({'group': active_group_label})}"
+
+    return render(
+        request,
+        "dashboard/gallery_list.html",
+        _base_context(
+            cfg["nav"],
+            cfg["title"],
+            photos=qs,
+            q=q,
+            cfg=cfg,
+            groups=groups,
+            group_filter=group_filter,
+            active_group_label=active_group_label,
+            total_count=total_count,
+            ungrouped_count=ungrouped_count,
+            add_url=add_url,
+        ),
+    )
 
 
 @staff_required
 def gallery_add_view(request):
-    return _content_edit(request, "gallery")
+    cfg = CONTENT_CONFIGS["gallery"]
+    is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
+    prefill_group = (request.GET.get("group") or "").strip()
+
+    if request.method == "POST":
+        form = GalleryBulkUploadForm(request.POST, request.FILES)
+        if form.is_valid():
+            event_name = (form.cleaned_data.get("event_name") or "").strip()
+            base_title = (form.cleaned_data.get("title") or "").strip()
+            caption = (form.cleaned_data.get("caption") or "").strip()
+            is_published = bool(form.cleaned_data.get("is_published"))
+            uploaded_files = form.cleaned_data["images"]
+            total = len(uploaded_files)
+
+            created = []
+            for idx, uploaded in enumerate(uploaded_files, start=1):
+                title = _build_gallery_title(base_title, uploaded.name, idx, total)
+                photo = GalleryImage.objects.create(
+                    title=title,
+                    caption=caption,
+                    event_name=event_name,
+                    image=uploaded,
+                    is_published=is_published,
+                )
+                created.append(photo)
+
+            if total == 1:
+                if event_name:
+                    msg = f'Photo "{created[0].title}" uploaded to "{event_name}".'
+                else:
+                    msg = f'Photo "{created[0].title}" uploaded successfully.'
+            else:
+                if event_name:
+                    msg = f'{total} photos uploaded to group "{event_name}".'
+                else:
+                    msg = f"{total} photos uploaded successfully."
+
+            if is_ajax:
+                return JsonResponse(
+                    {
+                        "ok": True,
+                        "count": total,
+                        "message": msg,
+                        "photos": [
+                            {
+                                "id": p.pk,
+                                "title": p.title,
+                                "event_name": p.event_name,
+                                "image_url": p.image.url,
+                            }
+                            for p in created
+                        ],
+                    },
+                    status=201,
+                )
+
+            messages.success(request, msg)
+            list_url = reverse(cfg["list_url"])
+            if event_name:
+                list_url = f"{list_url}?{urlencode({'group': event_name})}"
+            return redirect(list_url)
+
+        if is_ajax:
+            return JsonResponse(
+                {
+                    "ok": False,
+                    "errors": {
+                        field: [str(err) for err in errs]
+                        for field, errs in form.errors.items()
+                    },
+                },
+                status=400,
+            )
+    else:
+        form = GalleryBulkUploadForm(
+            initial={"event_name": prefill_group, "is_published": True}
+        )
+
+    existing_groups = [grp["name"] for grp in _gallery_groups()]
+    return render(
+        request,
+        "dashboard/gallery_upload.html",
+        _base_context(
+            cfg["nav"],
+            "Upload Gallery Photos",
+            form=form,
+            existing_groups=existing_groups,
+            prefill_group=prefill_group,
+            cancel_url=reverse(cfg["list_url"]),
+        ),
+    )
 
 
 @staff_required
@@ -503,6 +678,26 @@ def gallery_edit_view(request, pk):
 @require_POST
 def gallery_delete_view(request, pk):
     return _content_delete(request, "gallery", pk)
+
+
+@staff_required
+@require_POST
+def gallery_delete_group_view(request):
+    group_name = (request.POST.get("event_name") or "").strip()
+    if not group_name:
+        messages.error(request, "No group name specified.")
+        return redirect("dashboard-gallery-list")
+
+    qs = GalleryImage.objects.filter(event_name__iexact=group_name)
+    count = qs.count()
+    qs.delete()
+    if count:
+        messages.success(
+            request, f'Deleted group "{group_name}" ({count} photo{"s" if count != 1 else ""}).'
+        )
+    else:
+        messages.info(request, f'No photos found in group "{group_name}".')
+    return redirect("dashboard-gallery-list")
 
 
 # ---------------------------------------------------------------------------

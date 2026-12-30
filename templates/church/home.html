@@ -449,29 +449,50 @@
       <div class="nlij-divider center"></div>
     </div>
 
-    {% if gallery_images %}
+    {% if gallery_entries %}
       <div class="row g-3">
-        {% for photo in gallery_images %}
+        {% for entry in gallery_entries %}
           <div class="col-6 col-md-4 col-lg-3">
-            <div
-              class="nlij-gallery-item"
-              role="button"
-              tabindex="0"
-              aria-label="View {{ photo.title }}"
-              data-gallery-index="{{ forloop.counter0 }}"
-              data-image-src="{{ photo.image.url }}"
-              data-image-title="{{ photo.title }}"
-              data-image-caption="{{ photo.caption|default:photo.event_name }}"
-            >
-              <img src="{{ photo.image.url }}" alt="{{ photo.title }}" loading="lazy">
-              <div class="nlij-gallery-caption">
-                <div class="fw-semibold text-truncate">{{ photo.title }}</div>
-                {% if photo.event_name %}<div class="small text-white-50 text-truncate">{{ photo.event_name }}</div>{% endif %}
+            {% if entry.is_group %}
+              <div class="nlij-gallery-album-wrap">
+                <div
+                  class="nlij-gallery-item nlij-gallery-album"
+                  role="button"
+                  tabindex="0"
+                  aria-label="Open {{ entry.group_name }} album ({{ entry.count }} photos)"
+                  data-album-key="{{ entry.album_key }}"
+                  data-gallery-index="0"
+                >
+                  <img src="{{ entry.cover.image.url }}" alt="{{ entry.group_name }}" loading="lazy">
+                  <span class="nlij-album-badge">
+                    <i class="bi bi-images me-1" aria-hidden="true"></i>{{ entry.count }} Photos
+                  </span>
+                  <div class="nlij-gallery-caption">
+                    <div class="fw-semibold text-truncate">{{ entry.group_name }}</div>
+                    <div class="small text-white-50 text-truncate">View album &rarr;</div>
+                  </div>
+                </div>
               </div>
-            </div>
+            {% else %}
+              <div
+                class="nlij-gallery-item"
+                role="button"
+                tabindex="0"
+                aria-label="View {{ entry.cover.title }}"
+                data-album-key="{{ entry.album_key }}"
+                data-gallery-index="{{ entry.start_index }}"
+              >
+                <img src="{{ entry.cover.image.url }}" alt="{{ entry.cover.title }}" loading="lazy">
+                <div class="nlij-gallery-caption">
+                  <div class="fw-semibold text-truncate">{{ entry.cover.title }}</div>
+                  {% if entry.cover.event_name %}<div class="small text-white-50 text-truncate">{{ entry.cover.event_name }}</div>{% endif %}
+                </div>
+              </div>
+            {% endif %}
           </div>
         {% endfor %}
       </div>
+      {{ gallery_albums|json_script:"galleryAlbumsData" }}
     {% else %}
       <div class="nlij-empty nlij-reveal">
         <i class="bi bi-images fs-2 d-block mb-2" style="color: var(--nlij-gold);"></i>
@@ -715,7 +736,10 @@
   <div class="modal-dialog modal-dialog-centered modal-lg">
     <div class="modal-content bg-dark text-white border-0">
       <div class="modal-header border-secondary border-opacity-25">
-        <h2 class="modal-title h5 font-serif text-white" id="lightboxTitle">Photo</h2>
+        <div class="overflow-hidden">
+          <div id="lightboxAlbum" class="small text-warning fw-semibold d-none"></div>
+          <h2 class="modal-title h5 font-serif text-white mb-0 text-truncate" id="lightboxTitle">Photo</h2>
+        </div>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body text-center">
@@ -726,6 +750,7 @@
         <button type="button" class="btn btn-outline-light-soft btn-sm" id="lightboxPrev">
           <i class="bi bi-chevron-left me-1"></i>Previous
         </button>
+        <span id="lightboxCounter" class="small text-white-50 fw-semibold"></span>
         <button type="button" class="btn btn-outline-light-soft btn-sm" id="lightboxNext">
           Next<i class="bi bi-chevron-right ms-1"></i>
         </button>
